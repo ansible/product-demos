@@ -48,6 +48,9 @@ controller_credentials:
       username: REPLACEME
       password: REPLACEME
 
+# Inventory sources are dependent on infra setup
+aap_configuration_dispatcher_exclude_roles: [controller_inventory_source_update]
+
 controller_inventory_sources:
   - name: Satellite Inventory
     inventory: Ansible Product Demos Inventory

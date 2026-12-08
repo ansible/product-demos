@@ -205,6 +205,9 @@ controller_groups:
       ansible_password: !unsafe '{{ ssh_proxy_password }}'
       ansible_ssh_common_args: "-o StrictHostKeyChecking=no"
 
+# Inventory sources are dependent on infra setup
+aap_configuration_dispatcher_exclude_roles: [controller_inventory_source_update]
+
 controller_inventory_sources:
   - name: ContainerLab Hypervisor
     organization: Ansible Product Demos (APD)
