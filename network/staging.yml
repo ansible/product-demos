@@ -103,7 +103,7 @@
         var: sha_hash_verification
       when: ansible_network_os == 'cisco.ios.ios'
 
-    - name: Print SHA512_hash_verification
+    - name: Fail when SHA512_hash_verification fails
       ansible.builtin.fail:
         msg: "SHA512 Hash Check Fails. Please check the uploaded image!"
       when:

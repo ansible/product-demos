@@ -29,11 +29,11 @@ last_shown: dict[str, float] = {}
 
 
 def parse_comm(message: str) -> str:
-    marker = "comm=\""
+    marker = 'comm="'
     if marker not in message:
         return "a process"
     start = message.index(marker) + len(marker)
-    end = message.index("\"", start)
+    end = message.index('"', start)
     return message[start:end]
 
 
