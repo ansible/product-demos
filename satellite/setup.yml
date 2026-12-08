@@ -212,9 +212,6 @@ controller_launch_jobs:
     extra_vars:
       demo: linux
 
-  - name: SETUP | Satellite
-    wait: true
-
 controller_workflows:
   - name: Patch Dev
     labels:
