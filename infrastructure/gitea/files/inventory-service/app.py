@@ -53,5 +53,7 @@ class AppHandler(http.server.BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = http.server.HTTPServer(("0.0.0.0", APP_PORT), AppHandler)
-    print(f"Starting {APP_NAME} {APP_VERSION} on port {APP_PORT} [{APP_ENV}]", flush=True)
+    print(
+        f"Starting {APP_NAME} {APP_VERSION} on port {APP_PORT} [{APP_ENV}]", flush=True
+    )
     server.serve_forever()

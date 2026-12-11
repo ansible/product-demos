@@ -16,7 +16,7 @@ The AAP UI allows grouping job templates and workflows into domains based on lab
 ./utils/generate-bookmarklet.sh
 ```
 
-This outputs a `javascript:` URL from `apd-domains.json`. Copy the entire output, then create a bookmark for it using the steps below.  
+This outputs a `javascript:` URL from `apd-domains.json`. Copy the entire output, then create a bookmark for it using the steps below.
 
 Alternately, use the content of `apd-domains-bookmarklet.js` directly in the browser bookmark configured below.
 
