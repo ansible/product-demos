@@ -13,6 +13,7 @@ dependencies:
     - pywinrm>=0.4.3
     - ncclient>=0.7.0
     - passlib>=1.7.4
+    - ansible-lint>=26.11.1
   python_interpreter:
     python_path: /usr/bin/python3.12
 
@@ -33,6 +34,7 @@ additional_build_steps:
     - ADD _build/configs/ansible.cfg /etc/ansible/ansible.cfg
     - ARG ANSIBLE_GALAXY_SERVER_CERTIFIED_TOKEN
     - ARG ANSIBLE_GALAXY_SERVER_VALIDATED_TOKEN
+    - ENV ANSIBLE_GALAXY_INSTALL_OPTS="--pre"
   append_final:
     # remove development dependencies
     - RUN microdnf remove -y systemd-devel

@@ -74,6 +74,9 @@ collections:
     version: "<2.2.0"
   - name: hashicorp.vault
     version: "<1.4.0"
+  - name: https://github.com/ansible-tmm/pqc.ansible.git
+    type: git
+    version: 1a4ff189a1ba5c8540c06a14f135f569114c7cd0
   - name: servicenow.itsm
     version: "<2.16.0"
   - name: redhat.rhbk

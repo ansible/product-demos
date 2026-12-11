@@ -678,6 +678,41 @@ controller_templates:
           variable: application
           required: true
 
+  - name: LINUX | PQC Discover and Qualify
+    description: >-
+      Scan Deploy Cloud Stack RHEL hosts for post-quantum cryptography readiness,
+      qualify each host against the pqc.ansible framework profiles, and
+      publish the report to the cloud stack report server.
+    labels:
+      - linux
+      - compliance
+      - rhel
+    job_type: run
+    organization: Ansible Product Demos (APD)
+    credentials:
+      - APD Machine Credential
+    project: Ansible Product Demos
+    playbook: linux/pqc_discover_and_qualify.yml
+    inventory: Ansible Product Demos Inventory
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    limit: localhost:aws-rhel9:aws-rhel10
+    ask_limit_on_launch: true
+    survey_enabled: true
+    survey:
+      name: ''
+      description: ''
+      spec:
+        - question_name: Report server
+          question_description: >-
+            Host that serves the PQC report on port 80. Not scanned.
+            Default is reports.
+          type: text
+          variable: _report_server
+          required: true
+          default: reports
+
 controller_workflows:
   - name: "Linux | Compliance Workflow"
     description: A workflow to generate a SCAP report and run enforce on findings

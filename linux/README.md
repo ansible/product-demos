@@ -44,6 +44,7 @@ This category of demos shows examples of linux operations and management with An
 | [**Multi-profile Compliance Report**](docs/linux-compliance-report.md) | Run an OpenSCAP report against a compliance profile and optionally serve results via httpd on the target host. |
 | [**Insights Compliance Scan**](docs/linux-insights-compliance-scan.md) | Run a compliance scan based on profiles configured in Red Hat Insights. Systems must be registered and associated with a profile. |
 | [**Deploy Application**](docs/linux-deploy-application.md) | Install a named application package on target systems. |
+| [**PQC Discover and Qualify**](docs/linux-pqc-discover-and-qualify.md) | Scan the Deploy Cloud Stack RHEL hosts for post-quantum cryptography readiness and publish the profile report to the report server. Windows support is coming soon. |
 
 ## Post Setup Job Steps
 After running the setup job template, there are a few steps required to make the demos fully functional. See the post setup steps below.

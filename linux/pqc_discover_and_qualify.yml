@@ -1,0 +1,85 @@
+---
+- name: Discover and qualify cryptographic posture
+  ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
+
+- name: Publish the PQC report to the cloud stack report server
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    _pqc_report_server: "{{ _report_server | default('reports', true) }}"
+    _pqc_web_dir: "/var/www/html/{{ _report_path | default('pqc', true) }}"
+    _pqc_report_src: "{{ hostvars['localhost']['pqc_report_dir'] | default('/tmp/pqc-reports', true) }}"
+
+  tasks:
+    # delegate_to reaches the report server even when it is outside the job
+    # limit, which keeps it out of the scan.
+    - name: Require the report server in the inventory
+      ansible.builtin.assert:
+        that:
+          - _pqc_report_server in groups['all']
+        fail_msg: >-
+          Report server '{{ _pqc_report_server }}' is not in the inventory.
+          Run Deploy Cloud Stack in AWS first, then sync the AWS Inventory.
+
+    - name: Ensure swap for DNF operations on the report server
+      ansible.builtin.include_tasks:
+        file: "{{ playbook_dir }}/../cloud/tasks/ensure_swap.yml"
+        apply:
+          delegate_to: "{{ _pqc_report_server }}"
+          become: true
+
+    - name: Serve the report with httpd
+      delegate_to: "{{ _pqc_report_server }}"
+      become: true
+      block:
+        - name: Install httpd
+          ansible.builtin.dnf:
+            name: httpd
+            state: present
+
+        - name: Start and enable httpd
+          ansible.builtin.service:
+            name: httpd
+            state: started
+            enabled: true
+
+        - name: Create the PQC report directory
+          ansible.builtin.file:
+            path: "{{ _pqc_web_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Copy the PQC report files
+          ansible.builtin.copy:
+            src: "{{ _pqc_report_src }}/"
+            dest: "{{ _pqc_web_dir }}/"
+            mode: "0644"
+            directory_mode: "0755"
+
+        - name: Restore SELinux labels on the PQC report directory
+          ansible.builtin.command:
+            argv:
+              - restorecon
+              - -R
+              - "{{ _pqc_web_dir }}"
+          changed_when: false
+          failed_when: false
+
+    - name: Build the report URL
+      ansible.builtin.set_fact:
+        _pqc_report_url: >-
+          http://{{ hostvars[_pqc_report_server]['ansible_host'] | default(_pqc_report_server) }}/{{
+          _report_path | default('pqc', true) }}/profile-report.html
+
+    - name: Display the report URL
+      ansible.builtin.debug:
+        msg: "PQC profile report available at {{ _pqc_report_url }}"
+
+    - name: Publish the report URL for Automation Controller
+      ansible.builtin.set_stats:
+        data:
+          pqc_report_url: "{{ _pqc_report_url }}"
+        per_host: false
+...
