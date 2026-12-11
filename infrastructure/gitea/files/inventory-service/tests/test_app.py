@@ -12,7 +12,9 @@ def test_version_file_exists():
 
 def test_version_format():
     version = (ROOT / "version.txt").read_text().strip()
-    assert re.match(r"^\d+\.\d+\.\d+", version), f"version '{version}' does not match semver"
+    assert re.match(
+        r"^\d+\.\d+\.\d+", version
+    ), f"version '{version}' does not match semver"
 
 
 def test_requirements_exist():

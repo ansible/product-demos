@@ -139,7 +139,7 @@
         name: "{{ config_drift_eda_project }}"
       register: config_drift_eda_project_info
 
-    - name: Set EDA project record fact
+    - name: Set EDA project record fact after SCM update
       ansible.builtin.set_fact:
         config_drift_eda_project_record: "{{ config_drift_eda_project_info.projects | first }}"
 
