@@ -144,6 +144,11 @@
           ansible.builtin.debug:
             var: aapctl_result.stdout_lines
 
+        # aapctl 0.1.16 omits the Execution Plane DB the current operator needs.
+        # Ensure CNPG Database + secret + CR field before waiting on the Route.
+        - name: Ensure the Execution Plane database required by the AO operator
+          ansible.builtin.include_tasks: tasks/ensure_execution_plane_db.yml
+
         # --- discover the route -----------------------------------------
         - name: Wait for the Automation Orchestrator Route
           kubernetes.core.k8s_info:
@@ -152,7 +157,7 @@
             namespace: "{{ ao_namespace }}"
           register: ao_routes
           until: ao_routes.resources | default([]) | length > 0
-          retries: 30
+          retries: 45
           delay: 10
           ignore_errors: true
 
@@ -180,9 +185,9 @@
         - name: Warn if no Route appeared
           ansible.builtin.debug:
             msg: >-
-              aapctl completed but no Route was found in {{ ao_namespace }} after 5 minutes.
+              aapctl completed but no Route was found in {{ ao_namespace }} after ~7.5 minutes.
               Check the operator's status with:
-              oc get csv,pods -n {{ ao_namespace }}
+              oc get csv,pods,automationorchestrator,database.postgresql.cnpg.io -n {{ ao_namespace }}
           when: ao_routes.resources | default([]) | length == 0
 
       always:

@@ -1,0 +1,92 @@
+---
+# Bridge for aapctl < versions that provision the Execution Plane database.
+# AO operator v2026.8+ always deploys the Execution Plane and requires
+# spec.postgres.executionPlaneDatabase. aapctl 0.1.16 (current ao-ee) only
+# creates backend + temporal (+ temporal_visibility) CloudNativePG resources,
+# so the AutomationOrchestrator CR never becomes Ready and no Route appears.
+# Same requirement Roger fixed for BYO Postgres in rhpds/intro-ao-workshop#52;
+# here we mirror the newer aapctl CNPG naming (execution-plane-postgres-secret).
+# Safe to keep after ao-ee ships a newer aapctl — all steps are idempotent.
+
+- name: Wait for the CloudNativePG backend secret from aapctl
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    name: orchestrator-postgres-secret
+    namespace: "{{ ao_namespace }}"
+  register: _ao_pg_secret
+  until: _ao_pg_secret.resources | default([]) | length > 0
+  retries: 30
+  delay: 10
+
+- name: Decode CloudNativePG connection fields for the execution plane secret
+  ansible.builtin.set_fact:
+    _ao_ep_pg_host: >-
+      {{ _ao_pg_secret.resources[0].data.host | b64decode }}
+    _ao_ep_pg_port: >-
+      {{ _ao_pg_secret.resources[0].data.port | b64decode }}
+    _ao_ep_pg_username: >-
+      {{ _ao_pg_secret.resources[0].data.username | b64decode }}
+    _ao_ep_pg_password: >-
+      {{ _ao_pg_secret.resources[0].data.password | b64decode }}
+  no_log: true
+
+- name: Ensure the execution-plane-postgres-secret exists
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: execution-plane-postgres-secret
+        namespace: "{{ ao_namespace }}"
+      type: kubernetes.io/basic-auth
+      stringData:
+        database: execution_plane
+        host: "{{ _ao_ep_pg_host }}"
+        port: "{{ _ao_ep_pg_port | string }}"
+        username: "{{ _ao_ep_pg_username }}"
+        password: "{{ _ao_ep_pg_password }}"
+  no_log: true
+
+- name: Ensure the CloudNativePG execution_plane Database exists
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      metadata:
+        name: execution-plane
+        namespace: "{{ ao_namespace }}"
+      spec:
+        cluster:
+          name: orchestrator-postgres
+        name: execution_plane
+        owner: orchestrator
+
+- name: Wait for the AutomationOrchestrator custom resource
+  kubernetes.core.k8s_info:
+    api_version: aap.ansible.com/v1alpha1
+    kind: AutomationOrchestrator
+    name: automation-orchestrator
+    namespace: "{{ ao_namespace }}"
+  register: _ao_cr
+  until: _ao_cr.resources | default([]) | length > 0
+  retries: 30
+  delay: 10
+
+- name: Point the AutomationOrchestrator CR at the execution plane database
+  kubernetes.core.k8s:
+    state: present
+    merge_type: merge
+    definition:
+      apiVersion: aap.ansible.com/v1alpha1
+      kind: AutomationOrchestrator
+      metadata:
+        name: automation-orchestrator
+        namespace: "{{ ao_namespace }}"
+      spec:
+        postgres:
+          executionPlaneDatabase:
+            secretRef:
+              name: execution-plane-postgres-secret
