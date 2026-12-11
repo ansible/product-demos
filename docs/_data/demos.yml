@@ -723,6 +723,26 @@
       style C fill:#3d1a1a,stroke:#cc0000,color:#fff
       style S fill:#212427,stroke:#8a8d90,color:#fff
 
+- slug: linux-pqc-discover-and-qualify
+  readme_path: linux/docs/linux-pqc-discover-and-qualify.md
+  url: /demos/linux-pqc-discover-and-qualify/
+  title: "PQC Discover and Qualify"
+  category: linux
+  status: active
+  tags:
+    - Playbook
+    - Survey
+    - AWS
+    - Compliance
+    - Reporting
+  thumbnail:
+    gradient: "linear-gradient(135deg, #7c3aed 0%, #312e81 100%)"
+    icon: "🔐"
+  blurb: "Scan cloud stack RHEL hosts for post-quantum cryptography readiness and publish the profile report to the report server. Windows support is coming soon."
+  stats:
+    playbooks: 1
+  github_path: linux/pqc_discover_and_qualify.yml
+
 # ─── Windows ────────────────────────────────────────────────────────
 
 - slug: windows-install-iis

@@ -22,3 +22,4 @@ Each file in this folder documents a corresponding linux demo playbook or workfl
 | Insights Compliance Scan | [linux-insights-compliance-scan.md](linux-insights-compliance-scan.md) | [`linux/insights_compliance_scan.yml`](../insights_compliance_scan.yml) |
 | Deploy Application | [linux-deploy-application.md](linux-deploy-application.md) | [`linux/deploy_application.yml`](../deploy_application.yml) |
 | Compliance Workflow | [linux-compliance-workflow.md](linux-compliance-workflow.md) | [`linux/setup.yml`](../setup.yml) |
+| PQC Discover and Qualify | [linux-pqc-discover-and-qualify.md](linux-pqc-discover-and-qualify.md) | [`linux/pqc_discover_and_qualify.yml`](../pqc_discover_and_qualify.yml) |
