@@ -179,7 +179,7 @@
       loop_control:
         label: "{{ item.item.id | default('unknown') }}"
 
-    - name: Refresh route tables named {{ aws_rt_name }} after cleanup
+    - name: Refresh route tables after cleanup {{ aws_rt_name }}
       amazon.aws.ec2_vpc_route_table_info:
         region: "{{ create_vm_aws_region }}"
         filters:
