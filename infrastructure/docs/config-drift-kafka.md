@@ -172,9 +172,9 @@ Filebeat does **not** filter at the source — it ships all audit events. Stage 
 
 ### Security group and idempotent cloud deploy
 
-Kafka and the cloud stack share **`aws-test-sg`**. **Cloud \| AWS \| Create VPC** (`cloud/create_vpc.yml`) defines the full inbound rule set for that group. Port **9095** is included so EDA can reach the Kafka **EXTERNAL** listener after you re-run **Deploy Cloud Stack in AWS** for an idempotency demo.
+Kafka and the cloud stack share **`aws-test-sg`**. Public TCP for that group (including Kafka **9095**) is declared in [`cloud/vars/aws_test_sg_public_tcp.yml`](../../cloud/vars/aws_test_sg_public_tcp.yml) and applied by **Cloud \| AWS \| Create VPC**, so EDA still reaches the **EXTERNAL** listener after you re-run **Deploy Cloud Stack in AWS**.
 
-If you provisioned Kafka before this rule was in Create VPC, one **Provision Kafka Queue** run still adds 9095 with `purge_rules: false`. After that, Create VPC and Kafka provision agree on the same SG.
+**Provision Kafka Queue** also opens the shared Kafka ports with `purge_rules: false` for standalone runs; keep new ports in that vars file so Create VPC does not strip them later.
 
 ## Next step
 

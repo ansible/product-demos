@@ -3,6 +3,9 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars_files:
+    # Must stay aligned with Create VPC — see file header for how to add ports.
+    - "{{ playbook_dir }}/../../cloud/vars/aws_test_sg_public_tcp.yml"
   vars:
     create_vm_vm_name: aws_mattermost
     vm_blueprint: mattermost
@@ -21,6 +24,7 @@
     mattermost_team_name: apd
     mattermost_team_display_name: Ansible Product Demos
     mattermost_bot_username: apd-bot
+    # App listen port; SG allow-list comes from aws_test_sg_shared_public_tcp_ports.
     mattermost_http_port: 8065
 
   tasks:
@@ -135,8 +139,7 @@
         purge_rules: false
         rules:
           - proto: tcp
-            ports:
-              - "{{ mattermost_http_port }}"
+            ports: "{{ aws_test_sg_shared_public_tcp_ports.mattermost }}"
             cidr_ip: 0.0.0.0/0
 
 - name: Deploy Mattermost with Podman

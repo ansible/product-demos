@@ -1,0 +1,54 @@
+---
+# Public TCP ingress for the shared demo security group `aws-test-sg`.
+#
+# Why this file exists
+# --------------------
+# Cloud | AWS | Create VPC and several demo provision jobs (Mattermost, Gitea,
+# Kafka, …) all mutate the same SG. Two bad patterns we hit in practice:
+#
+# 1. Create VPC with default purge_rules=true and only the cloud-stack port
+#    list — a later Create VPC (Cloud Stack ↔ Shared Services either order)
+#    strips ports that service JTs had opened with purge_rules=false.
+# 2. Create VPC with purge_rules=false — order-safe, but the playbook can never
+#    restore the SG to a declared policy; stale/accidental public rules stick.
+#
+# So Create VPC declares the full public TCP allow-list (baseline + every
+# shared-service port below) and keeps default purge behavior. Service JTs
+# still open *their* ports with purge_rules=false so a standalone provision
+# works even if Create VPC has not been re-run since the port was added —
+# but the port MUST be listed here first, or the next Create VPC will remove it.
+#
+# Adding a new shared service that needs a public TCP port
+# --------------------------------------------------------
+# 1. Add an entry under aws_test_sg_shared_public_tcp_ports (name the service).
+# 2. In that service's provision playbook, include this file and open
+#    aws_test_sg_shared_public_tcp_ports.<service> with purge_rules: false
+#    (same pattern as Mattermost / Gitea / Kafka).
+# 3. Do not hard-code the port only in Create VPC or only in the service JT.
+#
+# Consumers: cloud/create_vpc.yml, infrastructure/mattermost/provision_mattermost.yml,
+# infrastructure/gitea/provision_gitea.yml,
+# infrastructure/config-drift/playbooks/provision_kafka.yml.
+
+# Cloud-stack / AD / mesh baseline (always present on aws-test-sg).
+aws_test_sg_baseline_public_tcp_ports:
+  - 22     # SSH
+  - 80     # HTTP (incl. Gitea CI/CD prod app)
+  - 88     # Kerberos
+  - 389    # LDAP (public for some Windows lab paths)
+  - 443    # HTTPS
+  - 3389   # RDP
+  - 5986   # WinRM
+  - 9090   # Cockpit
+  - 27199  # AAP receptor mesh
+
+# Extra public TCP for demos that share aws-test-sg. Keys are service names;
+# Create VPC flattens all values into the declared SG policy.
+aws_test_sg_shared_public_tcp_ports:
+  mattermost:
+    - 8065   # Mattermost UI / API
+  gitea:
+    - 3000   # Gitea UI
+    - 8080   # inventory-service / CI/CD demo app (dev)
+  kafka:
+    - 9095   # Kafka EXTERNAL listener for EDA

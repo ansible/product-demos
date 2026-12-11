@@ -3,6 +3,10 @@
   hosts: localhost
   gather_facts: false
 
+  vars_files:
+    # Single source of truth for aws-test-sg public TCP — see file header.
+    - vars/aws_test_sg_public_tcp.yml
+
   vars:
     aws_vpc_name: aws-test-vpc
     aws_owner_tag: "{{ create_vm_aws_owner_tag | default(create_vm_vm_owner | default('apd-demo')) }}"
@@ -13,7 +17,6 @@
     aws_sg_name: aws-test-sg
     aws_subnet_name: aws-test-subnet
     aws_rt_name: aws-test-rt
-
     # map of availability zones to use per region, added since not all
     # instance types are available in all AZs.  must match the drop-down
     # list for the create_vm_aws_region variable described in cloud/setup.yml
@@ -59,10 +62,10 @@
           purpose: "{{ aws_purpose_tag }}"
       register: aws_gateway
 
-    # Declared SG policy (default purge_rules: true). Shared-service ports that
-    # Mattermost/Gitea/Kafka also open with purge_rules: false are listed here so
-    # a second Create VPC (Cloud Stack ↔ Shared Services either order) keeps them
-    # without freezing unrelated stale ingress forever.
+    - name: Build declared public TCP port list for aws-test-sg
+      ansible.builtin.set_fact:
+        aws_test_sg_public_tcp_ports: "{{ aws_test_sg_baseline_public_tcp_ports + (aws_test_sg_shared_public_tcp_ports | dict2items | map(attribute='value') | flatten | list) }}"
+
     - name: Create security group internal
       amazon.aws.ec2_security_group:
         state: present
@@ -71,20 +74,7 @@
         description: Inbound WinRM and RDP, http for demo servers and internal AD ports
         rules:
           - proto: tcp
-            ports:
-              - 80  # HTTP
-              - 443  # HTTPS
-              - 22  # SSH
-              - 5986  # WinRM
-              - 88  # Kerberos Authentication
-              - 389  # LDAP
-              - 3389  # RDP
-              - 3000  # Gitea UI (shared services)
-              - 8065  # Mattermost (shared services)
-              - 8080  # Gitea CI/CD demo app (shared services)
-              - 9090  # Cockpit
-              - 9095  # Kafka EDA external listener (aws_kafka config drift)
-              - 27199  # AAP receptor mesh (survives idempotent cloud stack redeploy)
+            ports: "{{ aws_test_sg_public_tcp_ports }}"
             cidr_ip: 0.0.0.0/0
           - proto: icmp
             to_port: -1

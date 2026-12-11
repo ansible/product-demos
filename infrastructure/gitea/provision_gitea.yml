@@ -3,6 +3,9 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars_files:
+    # Must stay aligned with Create VPC — see file header for how to add ports.
+    - "{{ playbook_dir }}/../../cloud/vars/aws_test_sg_public_tcp.yml"
   vars:
     create_vm_vm_name: aws_gitea
     vm_blueprint: gitea
@@ -18,6 +21,7 @@
     gitea_admin_username: apdadmin
     gitea_admin_password: Ansible123!
     gitea_admin_email: apd-admin@example.com
+    # App listen port; SG allow-list comes from aws_test_sg_shared_public_tcp_ports.
     gitea_http_port: 3000
 
   tasks:
@@ -131,10 +135,8 @@
         purge_rules: false
         rules:
           - proto: tcp
-            ports:
-              - "{{ gitea_http_port }}"
-              - 80
-              - 8080
+            # Shared list (3000/8080) plus 80 (baseline prod app; also in Create VPC).
+            ports: "{{ aws_test_sg_shared_public_tcp_ports.gitea + [80] }}"
             cidr_ip: 0.0.0.0/0
 
 - name: Deploy Gitea with Podman
