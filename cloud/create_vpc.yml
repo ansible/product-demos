@@ -142,7 +142,7 @@
           "tag:Name": "{{ aws_rt_name }}"
       register: aws_named_rts
 
-    - name: Remove orphan duplicate {{ aws_rt_name }} route tables
+    - name: Remove orphan duplicate route tables {{ aws_rt_name }}
       when:
         - aws_named_rts.route_tables | length > 1
         # Never target the VPC main table (main assoc has no subnet_id).
