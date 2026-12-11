@@ -59,17 +59,16 @@
           purpose: "{{ aws_purpose_tag }}"
       register: aws_gateway
 
-    # purge_rules defaults to true; keep false so Deploy Cloud Stack and Deploy
-    # Shared Services can run in either order. Mattermost (8065), Gitea (3000/80/8080),
-    # and Kafka (9095) add ports with purge_rules: false — a second Create VPC must
-    # not strip those rules from the shared aws-test-sg.
+    # Declared SG policy (default purge_rules: true). Shared-service ports that
+    # Mattermost/Gitea/Kafka also open with purge_rules: false are listed here so
+    # a second Create VPC (Cloud Stack ↔ Shared Services either order) keeps them
+    # without freezing unrelated stale ingress forever.
     - name: Create security group internal
       amazon.aws.ec2_security_group:
         state: present
         name: "{{ aws_sg_name }}"
         region: "{{ create_vm_aws_region }}"
         description: Inbound WinRM and RDP, http for demo servers and internal AD ports
-        purge_rules: false
         rules:
           - proto: tcp
             ports:
@@ -80,6 +79,9 @@
               - 88  # Kerberos Authentication
               - 389  # LDAP
               - 3389  # RDP
+              - 3000  # Gitea UI (shared services)
+              - 8065  # Mattermost (shared services)
+              - 8080  # Gitea CI/CD demo app (shared services)
               - 9090  # Cockpit
               - 9095  # Kafka EDA external listener (aws_kafka config drift)
               - 27199  # AAP receptor mesh (survives idempotent cloud stack redeploy)
@@ -153,6 +155,8 @@
     - name: Remove orphan duplicate {{ aws_rt_name }} route tables
       when:
         - aws_named_rts.route_tables | length > 1
+        # Never target the VPC main table (main assoc has no subnet_id).
+        - item.associations | default([]) | selectattr('main', 'defined') | selectattr('main') | list | length == 0
         - (item.associations | default([]) | selectattr('subnet_id', 'defined') | list | length) == 0
       amazon.aws.ec2_vpc_route_table:
         state: absent
