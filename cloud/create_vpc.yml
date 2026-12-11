@@ -139,6 +139,31 @@
           purpose: "{{ aws_purpose_tag }}"
       register: aws_subnet
 
+    # Lookup by Name only (purge_tags false). owner/purpose are applied in a
+    # follow-up tag task so Cloud Stack vs Shared Services owner values do not
+    # spawn a second route table.
+    - name: Find existing route tables named {{ aws_rt_name }}
+      amazon.aws.ec2_vpc_route_table_info:
+        region: "{{ create_vm_aws_region }}"
+        filters:
+          vpc-id: "{{ aws_vpc.vpc.id }}"
+          "tag:Name": "{{ aws_rt_name }}"
+      register: aws_named_rts
+
+    - name: Remove orphan duplicate {{ aws_rt_name }} route tables
+      when:
+        - aws_named_rts.route_tables | length > 1
+        - (item.associations | default([]) | selectattr('subnet_id', 'defined') | list | length) == 0
+      amazon.aws.ec2_vpc_route_table:
+        state: absent
+        region: "{{ create_vm_aws_region }}"
+        lookup: id
+        route_table_id: "{{ item.id }}"
+        vpc_id: "{{ aws_vpc.vpc.id }}"
+      loop: "{{ aws_named_rts.route_tables }}"
+      loop_control:
+        label: "{{ item.id }}"
+
     - name: Create a subnet route table
       amazon.aws.ec2_vpc_route_table:
         state: present
@@ -151,6 +176,14 @@
             gateway_id: "{{ aws_gateway.gateway_id }}"
         tags:
           Name: "{{ aws_rt_name }}"
+        purge_tags: false
+      register: aws_rt
+
+    - name: Tag route table owner and purpose
+      amazon.aws.ec2_tag:
+        region: "{{ create_vm_aws_region }}"
+        resource: "{{ aws_rt.route_table.id }}"
+        tags:
           owner: "{{ aws_owner_tag }}"
           purpose: "{{ aws_purpose_tag }}"
 
