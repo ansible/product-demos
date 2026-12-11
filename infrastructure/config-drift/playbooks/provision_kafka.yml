@@ -3,6 +3,9 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars_files:
+    # Must stay aligned with Create VPC — see file header for how to add ports.
+    - "{{ playbook_dir }}/../../../cloud/vars/aws_test_sg_public_tcp.yml"
   vars:
     create_vm_vm_name: aws_kafka
     vm_blueprint: kafka
@@ -129,8 +132,9 @@
         purge_rules: false
         rules:
           - proto: tcp
-            ports:
-              - 9095
+            # Same pattern as Mattermost/Gitea: real listen port + shared defaults.
+            # default(9095) — this play does not load the kafka_queue role defaults.
+            ports: "{{ ([config_drift_kafka_external_port | default(9095) | int] + aws_test_sg_shared_public_tcp_ports.kafka) | unique | list }}"
             cidr_ip: 0.0.0.0/0
 
 - name: Deploy Podman KRaft Kafka on broker host

@@ -1,0 +1,45 @@
+---
+# Public TCP ports for the shared demo security group `aws-test-sg`.
+#
+# Plain English
+# -------------
+# Many demos share one firewall in AWS (`aws-test-sg`). Create VPC and the
+# Mattermost / Gitea / Kafka jobs all touch that same firewall.
+#
+# This file is the checklist of ports those demos need. Create VPC makes sure
+# every port here is open. It does NOT delete other rules — lab docs sometimes
+# tell people to add a port by hand, and wiping those would surprise presenters.
+#
+# Service jobs still open their own ports too (so a standalone Mattermost run
+# works even if Create VPC has not been re-run). Add new shared-service ports
+# here first so Cloud Stack and Shared Services stay in sync.
+#
+# Adding a new service
+# --------------------
+# 1. Put the port under aws_test_sg_shared_public_tcp_ports below.
+# 2. In that service playbook, include this file and open the service's ports
+#    (and the real listen-port variable, e.g. mattermost_http_port).
+#
+# Used by: cloud/create_vpc.yml, Mattermost / Gitea / Kafka provision playbooks.
+
+# Always-on cloud stack / Windows / mesh ports.
+aws_test_sg_baseline_public_tcp_ports:
+  - 22     # SSH
+  - 80     # HTTP (incl. Gitea CI/CD prod app)
+  - 88     # Kerberos
+  - 389    # LDAP (public for some Windows lab paths)
+  - 443    # HTTPS
+  - 3389   # RDP
+  - 5986   # WinRM
+  - 9090   # Cockpit
+  - 27199  # AAP receptor mesh
+
+# Extra ports for demos that share aws-test-sg. Create VPC opens all of these.
+aws_test_sg_shared_public_tcp_ports:
+  mattermost:
+    - 8065   # Mattermost UI / API (default; JT may override mattermost_http_port)
+  gitea:
+    - 3000   # Gitea UI (default; JT may override gitea_http_port)
+    - 8080   # inventory-service / CI/CD demo app (dev)
+  kafka:
+    - 9095   # Kafka EXTERNAL listener for EDA

@@ -3,6 +3,8 @@
 
 Provisions an AWS VPC with subnet, internet gateway, route table, and security group. Supports multiple regions with configurable availability zones. This is a building-block playbook used by the Deploy Cloud Stack workflow and can also be run standalone.
 
+Public TCP ports on `aws-test-sg` (cloud-stack baseline plus Mattermost / Gitea / Kafka) live in [`cloud/vars/aws_test_sg_public_tcp.yml`](../vars/aws_test_sg_public_tcp.yml). Create VPC **opens** that checklist but does **not** delete other rules (hand-added lab ports stay). Add new shared-service ports in that file — see the header.
+
 ## Prerequisites
 
 - AWS credential configured with Access and Secret key

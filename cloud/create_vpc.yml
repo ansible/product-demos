@@ -3,6 +3,10 @@
   hosts: localhost
   gather_facts: false
 
+  vars_files:
+    # Single source of truth for aws-test-sg public TCP — see file header.
+    - vars/aws_test_sg_public_tcp.yml
+
   vars:
     aws_vpc_name: aws-test-vpc
     aws_owner_tag: "{{ create_vm_aws_owner_tag | default(create_vm_vm_owner | default('apd-demo')) }}"
@@ -13,7 +17,6 @@
     aws_sg_name: aws-test-sg
     aws_subnet_name: aws-test-subnet
     aws_rt_name: aws-test-rt
-
     # map of availability zones to use per region, added since not all
     # instance types are available in all AZs.  must match the drop-down
     # list for the create_vm_aws_region variable described in cloud/setup.yml
@@ -59,10 +62,12 @@
           purpose: "{{ aws_purpose_tag }}"
       register: aws_gateway
 
-    # purge_rules defaults to true; keep false so Deploy Cloud Stack and Deploy
-    # Shared Services can run in either order. Mattermost (8065), Gitea (3000/80/8080),
-    # and Kafka (9095) add ports with purge_rules: false — a second Create VPC must
-    # not strip those rules from the shared aws-test-sg.
+    - name: Build public TCP port list for aws-test-sg
+      ansible.builtin.set_fact:
+        aws_test_sg_public_tcp_ports: "{{ (aws_test_sg_baseline_public_tcp_ports + (aws_test_sg_shared_public_tcp_ports | dict2items | map(attribute='value') | flatten | list)) | unique | list }}"
+
+    # Ensure every checklist port is open. purge_rules=false on purpose: do not
+    # delete hand-added or doc-guided rules (EDA troubleshooting, one-off demos).
     - name: Create security group internal
       amazon.aws.ec2_security_group:
         state: present
@@ -72,17 +77,7 @@
         purge_rules: false
         rules:
           - proto: tcp
-            ports:
-              - 80  # HTTP
-              - 443  # HTTPS
-              - 22  # SSH
-              - 5986  # WinRM
-              - 88  # Kerberos Authentication
-              - 389  # LDAP
-              - 3389  # RDP
-              - 9090  # Cockpit
-              - 9095  # Kafka EDA external listener (aws_kafka config drift)
-              - 27199  # AAP receptor mesh (survives idempotent cloud stack redeploy)
+            ports: "{{ aws_test_sg_public_tcp_ports }}"
             cidr_ip: 0.0.0.0/0
           - proto: icmp
             to_port: -1
@@ -139,11 +134,93 @@
           purpose: "{{ aws_purpose_tag }}"
       register: aws_subnet
 
-    - name: Create a subnet route table
+    # Route table identity is Name only (not owner). Cloud Stack surveys an
+    # owner tag; Shared Services hardcodes owner=apd — keying on owner created
+    # duplicate tables and broke internet access for the demo subnet.
+    - name: Find existing route tables named {{ aws_rt_name }}
+      amazon.aws.ec2_vpc_route_table_info:
+        region: "{{ create_vm_aws_region }}"
+        filters:
+          vpc-id: "{{ aws_vpc.vpc.id }}"
+          "tag:Name": "{{ aws_rt_name }}"
+      register: aws_named_rts
+
+    # Delete leftovers that are not attached to any subnet (and not the main
+    # table / gateway edge associations). Ignore AWS dependency errors so one
+    # stuck table does not fail the whole Cloud Stack / Shared Services run.
+    - name: Remove orphan duplicate route tables {{ aws_rt_name }}
+      when:
+        - aws_named_rts.route_tables | length > 1
+        - item.associations | default([]) | selectattr('main', 'defined') | selectattr('main') | list | length == 0
+        - (item.associations | default([]) | selectattr('subnet_id', 'defined') | list | length) == 0
+        - (item.associations | default([]) | selectattr('gateway_id', 'defined') | list | length) == 0
+      amazon.aws.ec2_vpc_route_table:
+        state: absent
+        region: "{{ create_vm_aws_region }}"
+        lookup: id
+        route_table_id: "{{ item.id }}"
+        vpc_id: "{{ aws_vpc.vpc.id }}"
+      loop: "{{ aws_named_rts.route_tables }}"
+      loop_control:
+        label: "{{ item.id }}"
+      register: aws_rt_orphan_delete
+      ignore_errors: true
+
+    - name: Warn when an orphan route table could not be deleted
+      when:
+        - aws_rt_orphan_delete.results is defined
+        - item is failed
+      ansible.builtin.debug:
+        msg: >-
+          Could not delete route table {{ item.item.id }}
+          ({{ item.msg | default('AWS dependency or permission error') }}).
+          Leaving it in place and continuing.
+      loop: "{{ aws_rt_orphan_delete.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item.id | default('unknown') }}"
+
+    - name: Refresh route tables after cleanup {{ aws_rt_name }}
+      amazon.aws.ec2_vpc_route_table_info:
+        region: "{{ create_vm_aws_region }}"
+        filters:
+          vpc-id: "{{ aws_vpc.vpc.id }}"
+          "tag:Name": "{{ aws_rt_name }}"
+      register: aws_named_rts_remaining
+
+    # Prefer the table already wired to our demo subnet so Name-only lookup
+    # cannot fail with "tags do not identify a unique route table".
+    - name: Pick route table already tied to the demo subnet
+      when: >-
+        item.associations | default([])
+        | selectattr('subnet_id', 'defined')
+        | map(attribute='subnet_id')
+        | list
+        | intersect([aws_subnet.subnet.id])
+        | length > 0
+      ansible.builtin.set_fact:
+        aws_rt_id: "{{ item.id }}"
+      loop: "{{ aws_named_rts_remaining.route_tables }}"
+      loop_control:
+        label: "{{ item.id }}"
+
+    - name: Fail when multiple aws-test-rt tables remain and none match the subnet
+      when:
+        - aws_rt_id is not defined
+        - aws_named_rts_remaining.route_tables | length > 1
+      ansible.builtin.fail:
+        msg: >-
+          Found {{ aws_named_rts_remaining.route_tables | length }} route tables
+          named {{ aws_rt_name }}, and none is attached to subnet
+          {{ aws_subnet.subnet.id }}. Delete the extras in the AWS console
+          (VPC → Route tables), then re-run Create VPC.
+
+    - name: Create or update the demo subnet route table
       amazon.aws.ec2_vpc_route_table:
         state: present
         vpc_id: "{{ aws_vpc.vpc.id }}"
         region: "{{ create_vm_aws_region }}"
+        lookup: "{{ 'id' if aws_rt_id is defined else 'tag' }}"
+        route_table_id: "{{ aws_rt_id | default(omit) }}"
         subnets:
           - "{{ aws_subnet.subnet.id }}"
         routes:
@@ -151,8 +228,25 @@
             gateway_id: "{{ aws_gateway.gateway_id }}"
         tags:
           Name: "{{ aws_rt_name }}"
-          owner: "{{ aws_owner_tag }}"
+        purge_tags: false
+      register: aws_rt
+
+    # purpose always; owner only when missing so Cloud Stack → Shared Services
+    # does not rewrite cost-attribution tags on every run.
+    - name: Tag route table purpose
+      amazon.aws.ec2_tag:
+        region: "{{ create_vm_aws_region }}"
+        resource: "{{ aws_rt.route_table.id }}"
+        tags:
           purpose: "{{ aws_purpose_tag }}"
+
+    - name: Tag route table owner when missing
+      when: (aws_rt.route_table.tags.owner | default('')) | length == 0
+      amazon.aws.ec2_tag:
+        region: "{{ create_vm_aws_region }}"
+        resource: "{{ aws_rt.route_table.id }}"
+        tags:
+          owner: "{{ aws_owner_tag }}"
 
     - name: Set VPC stats
       ansible.builtin.set_stats:
