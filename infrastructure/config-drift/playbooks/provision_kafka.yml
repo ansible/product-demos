@@ -132,7 +132,9 @@
         purge_rules: false
         rules:
           - proto: tcp
-            ports: "{{ aws_test_sg_shared_public_tcp_ports.kafka }}"
+            # Same pattern as Mattermost/Gitea: real listen port + shared defaults.
+            # default(9095) — this play does not load the kafka_queue role defaults.
+            ports: "{{ ([config_drift_kafka_external_port | default(9095) | int] + aws_test_sg_shared_public_tcp_ports.kafka) | unique | list }}"
             cidr_ip: 0.0.0.0/0
 
 - name: Deploy Podman KRaft Kafka on broker host

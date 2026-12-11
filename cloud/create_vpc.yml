@@ -64,7 +64,7 @@
 
     - name: Build public TCP port list for aws-test-sg
       ansible.builtin.set_fact:
-        aws_test_sg_public_tcp_ports: "{{ aws_test_sg_baseline_public_tcp_ports + (aws_test_sg_shared_public_tcp_ports | dict2items | map(attribute='value') | flatten | list) }}"
+        aws_test_sg_public_tcp_ports: "{{ (aws_test_sg_baseline_public_tcp_ports + (aws_test_sg_shared_public_tcp_ports | dict2items | map(attribute='value') | flatten | list)) | unique | list }}"
 
     # Ensure every checklist port is open. purge_rules=false on purpose: do not
     # delete hand-added or doc-guided rules (EDA troubleshooting, one-off demos).
