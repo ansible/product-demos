@@ -21,7 +21,8 @@
     gitea_admin_username: apdadmin
     gitea_admin_password: Ansible123!
     gitea_admin_email: apd-admin@example.com
-    # App listen port; SG allow-list comes from aws_test_sg_shared_public_tcp_ports.
+    # Listen port for the app + SG. Create VPC also opens the shared default
+    # (3000); overrides via -e gitea_http_port=... still open that port here.
     gitea_http_port: 3000
 
   tasks:
@@ -135,8 +136,8 @@
         purge_rules: false
         rules:
           - proto: tcp
-            # Shared list (3000/8080) plus 80 (baseline prod app; also in Create VPC).
-            ports: "{{ aws_test_sg_shared_public_tcp_ports.gitea + [80] }}"
+            # Real listen port (supports -e overrides) + shared checklist + prod :80.
+            ports: "{{ ([gitea_http_port | int] + aws_test_sg_shared_public_tcp_ports.gitea + [80]) | unique | list }}"
             cidr_ip: 0.0.0.0/0
 
 - name: Deploy Gitea with Podman

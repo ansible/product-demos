@@ -172,9 +172,9 @@ Filebeat does **not** filter at the source — it ships all audit events. Stage 
 
 ### Security group and idempotent cloud deploy
 
-Kafka and the cloud stack share **`aws-test-sg`**. Public TCP for that group (including Kafka **9095**) is declared in [`cloud/vars/aws_test_sg_public_tcp.yml`](../../cloud/vars/aws_test_sg_public_tcp.yml) and applied by **Cloud \| AWS \| Create VPC**, so EDA still reaches the **EXTERNAL** listener after you re-run **Deploy Cloud Stack in AWS**.
+Kafka and the cloud stack share **`aws-test-sg`**. Public TCP for that group (including Kafka **9095**) is listed in [`cloud/vars/aws_test_sg_public_tcp.yml`](../../cloud/vars/aws_test_sg_public_tcp.yml). **Create VPC** opens that checklist and does **not** delete other rules (hand-added lab ports stay).
 
-**Provision Kafka Queue** also opens the shared Kafka ports with `purge_rules: false` for standalone runs; keep new ports in that vars file so Create VPC does not strip them later.
+**Provision Kafka Queue** also opens the shared Kafka ports with `purge_rules: false` for standalone runs.
 
 ## Next step
 
