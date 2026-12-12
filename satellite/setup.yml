@@ -1,5 +1,9 @@
 ---
 user_message:
+  - >-
+    Update the 'Satellite Inventory' and 'Satellite Credential' credentials with
+    your Satellite host and account details, then sync 'Satellite Inventory' and
+    run 'SETUP | Satellite'.
 
 controller_credential_types:
   - name: Satellite Collection
