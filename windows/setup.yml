@@ -112,7 +112,7 @@ controller_inventories:
     variables:
       DISCLAIMER: RUN SETUP ACTIVE DIRECTORY DOMAIN BEFORE SYNCING
 
-# Disable AD inventory sync during setup; dependent on Setup Active Directory Domain workflow
+# Inventory sources are dependent on infra setup
 aap_configuration_dispatcher_exclude_roles: [controller_inventory_source_update]
 
 controller_inventory_sources:

@@ -1,5 +1,9 @@
 ---
 user_message:
+  - >-
+    Update the 'Satellite Inventory' and 'Satellite Credential' credentials with
+    your Satellite host and account details, then sync 'Satellite Inventory' and
+    run 'SETUP | Satellite'.
 
 controller_credential_types:
   - name: Satellite Collection
@@ -47,6 +51,9 @@ controller_credentials:
       host: https://satellite.example.com
       username: REPLACEME
       password: REPLACEME
+
+# Inventory sources are dependent on infra setup
+aap_configuration_dispatcher_exclude_roles: [controller_inventory_source_update]
 
 controller_inventory_sources:
   - name: Satellite Inventory
@@ -208,9 +215,6 @@ controller_launch_jobs:
     wait: false
     extra_vars:
       demo: linux
-
-  - name: SETUP | Satellite
-    wait: true
 
 controller_workflows:
   - name: Patch Dev
