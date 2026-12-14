@@ -70,6 +70,10 @@ collections:
   # other demos
   - name: cloud.terraform
     version: "<4.1.0"
+  - name: community.crypto
+    version: ">=3.6.0"
+  - name: community.hashi_vault
+    version: ">=7.1.0"
   - name: hashicorp.terraform
     version: "<2.2.0"
   - name: hashicorp.vault
