@@ -172,9 +172,9 @@
           delay: "{{ ao_uninstall_wait_delay }}"
 
         # CNPG Database CRs (orchestrator / temporal / execution-plane) use
-        # finalizer cnpg.io/deleteDatabase. After the Cluster is gone they can
-        # hang forever and block namespace deletion — seen after aapctl uninstall
-        # and with the Execution Plane install shim.
+        # finalizer cnpg.io/deleteDatabase. Prefer a normal delete while the
+        # Cluster still exists; only strip finalizers on leftovers. Re-list
+        # after Cluster delete so late Databases cannot stick the namespace.
         - name: List leftover CloudNativePG databases
           ansible.builtin.command:
             cmd: >-
@@ -183,20 +183,6 @@
               -n {{ ao_namespace }} -o name
           register: _ao_cnpg_db_list
           changed_when: false
-          failed_when: false
-
-        - name: Clear CloudNativePG database finalizers
-          when: (_ao_cnpg_db_list.stdout | default('') | trim | length) > 0
-          ansible.builtin.command:
-            cmd: >-
-              kubectl --kubeconfig {{ _kubeconfig_tmp.path }}
-              patch {{ item }}
-              -n {{ ao_namespace }}
-              --type=merge
-              -p '{"metadata":{"finalizers":[]}}'
-          loop: "{{ _ao_cnpg_db_list.stdout_lines | default([]) }}"
-          register: _ao_cnpg_db_finalizer_patch
-          changed_when: _ao_cnpg_db_finalizer_patch.rc == 0
           failed_when: false
 
         - name: Delete leftover CloudNativePG databases
@@ -208,6 +194,33 @@
           loop: "{{ _ao_cnpg_db_list.stdout_lines | default([]) }}"
           register: _ao_cnpg_db_delete
           changed_when: _ao_cnpg_db_delete.rc == 0
+          failed_when: false
+
+        - name: Wait briefly for CloudNativePG databases to finish deleting
+          ansible.builtin.command:
+            cmd: >-
+              kubectl --kubeconfig {{ _kubeconfig_tmp.path }}
+              get database.postgresql.cnpg.io
+              -n {{ ao_namespace }} -o name
+          register: _ao_cnpg_db_wait
+          changed_when: false
+          failed_when: false
+          until: (_ao_cnpg_db_wait.stdout | default('') | trim | length) == 0
+          retries: 6
+          delay: 5
+
+        - name: Clear finalizers on CloudNativePG databases that remain
+          when: (_ao_cnpg_db_wait.stdout | default('') | trim | length) > 0
+          ansible.builtin.command:
+            cmd: >-
+              kubectl --kubeconfig {{ _kubeconfig_tmp.path }}
+              patch {{ item }}
+              -n {{ ao_namespace }}
+              --type=merge
+              -p '{"metadata":{"finalizers":[]}}'
+          loop: "{{ _ao_cnpg_db_wait.stdout_lines | default([]) }}"
+          register: _ao_cnpg_db_finalizer_patch
+          changed_when: _ao_cnpg_db_finalizer_patch.rc == 0
           failed_when: false
 
         - name: List leftover CloudNativePG clusters
@@ -229,6 +242,41 @@
           loop: "{{ _ao_cnpg_list.stdout_lines | default([]) }}"
           register: _ao_cnpg_delete
           changed_when: _ao_cnpg_delete.rc == 0
+          failed_when: false
+
+        - name: Re-list CloudNativePG databases after Cluster delete
+          ansible.builtin.command:
+            cmd: >-
+              kubectl --kubeconfig {{ _kubeconfig_tmp.path }}
+              get database.postgresql.cnpg.io
+              -n {{ ao_namespace }} -o name
+          register: _ao_cnpg_db_after_cluster
+          changed_when: false
+          failed_when: false
+
+        - name: Clear finalizers on Databases left after Cluster delete
+          when: (_ao_cnpg_db_after_cluster.stdout | default('') | trim | length) > 0
+          ansible.builtin.command:
+            cmd: >-
+              kubectl --kubeconfig {{ _kubeconfig_tmp.path }}
+              patch {{ item }}
+              -n {{ ao_namespace }}
+              --type=merge
+              -p '{"metadata":{"finalizers":[]}}'
+          loop: "{{ _ao_cnpg_db_after_cluster.stdout_lines | default([]) }}"
+          register: _ao_cnpg_db_after_patch
+          changed_when: _ao_cnpg_db_after_patch.rc == 0
+          failed_when: false
+
+        - name: Delete CloudNativePG databases left after Cluster delete
+          when: (_ao_cnpg_db_after_cluster.stdout | default('') | trim | length) > 0
+          ansible.builtin.command:
+            cmd: >-
+              kubectl --kubeconfig {{ _kubeconfig_tmp.path }}
+              delete {{ item }} -n {{ ao_namespace }} --wait=false
+          loop: "{{ _ao_cnpg_db_after_cluster.stdout_lines | default([]) }}"
+          register: _ao_cnpg_db_after_delete
+          changed_when: _ao_cnpg_db_after_delete.rc == 0
           failed_when: false
 
         - name: List leftover PVCs

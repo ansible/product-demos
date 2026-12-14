@@ -145,9 +145,18 @@
             var: aapctl_result.stdout_lines
 
         # aapctl 0.1.16 omits the Execution Plane DB the current operator needs.
-        # Ensure CNPG Database + secret + CR field before waiting on the Route.
+        # Soft-fail like the Route wait so a shim problem still surfaces the
+        # "no Route" guidance instead of hard-failing the job.
         - name: Ensure the Execution Plane database required by the AO operator
-          ansible.builtin.include_tasks: tasks/ensure_execution_plane_db.yml
+          block:
+            - name: Run Execution Plane database shim
+              ansible.builtin.include_tasks: tasks/ensure_execution_plane_db.yml
+          rescue:
+            - name: Warn that the Execution Plane database shim failed
+              ansible.builtin.debug:
+                msg: >-
+                  Execution Plane DB shim failed; continuing to Route wait.
+                  {{ ansible_failed_result.msg | default(ansible_failed_result | string) }}
 
         # --- discover the route -----------------------------------------
         - name: Wait for the Automation Orchestrator Route
