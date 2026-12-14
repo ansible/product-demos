@@ -15,7 +15,7 @@ Scans Linux hosts for post-quantum cryptography (PQC) readiness using [`pqc.ansi
 
 | Template | Playbook | Description |
 |----------|----------|-------------|
-| PQC Discover and Qualify | [`linux/pqc_discover_and_qualify.yml`](../pqc_discover_and_qualify.yml) | Imports `pqc.ansible.discover_and_qualify`, then copies the report to the report server |
+| PQC Discover and Qualify | [`linux/pqc_discover_and_qualify.yml`](../pqc_discover_and_qualify.yml) | Imports `pqc.ansible.discover_and_qualify`, then publishes the report via `demo.patching.report_server` |
 
 This job template does not depend on the Deploy Cloud Stack workflow and is not part of it. Launch it on its own once the stack is up.
 
@@ -42,7 +42,7 @@ The job checks the limit before the scan starts. It fails with a message that sh
 The defaults target the Deploy Cloud Stack hosts. To scan your own Linux hosts, you need:
 
 - Linux hosts to scan, in the job template's inventory
-- A host for the report server, in the same inventory. The job installs httpd on it and serves the report on port 80, so port 80 must be reachable from your browser.
+- A host for the report server, in the same inventory. The job uses `demo.patching.report_server` to ensure httpd and `/var/www/html/reports/`, then copies the report there. Port 80 must be reachable from your browser.
 - A machine credential on the job template that can SSH to every host and become root. The job uses `become` on the scanned hosts and the report server.
 
 At launch, override two prompts:
@@ -59,15 +59,15 @@ Keep `localhost` in the limit and leave the report server out of it. The report 
 1. **Read cryptographic posture** (`pqc.ansible.crypto_posture_snapshot`): collects crypto policies, SSH, TLS, certificates, keystores, and OpenSSL runtime data from each host in the limit.
 2. **Score each host**: normalizes the findings and writes a CBOM for each host on the execution node.
 3. **Judge the CBOMs**: qualifies each CBOM against each framework profile and builds `profile-report.html` and `profile-report.json`.
-4. **Publish**: installs and starts httpd on the report server if needed, then copies the report directory to `/var/www/html/pqc/`.
+4. **Publish**: ensures httpd and `/var/www/html/reports/` via `demo.patching.report_server`, copies the report tree into that directory, and refreshes the landing page so the profile report appears alongside other reports.
 
 The job prints the report URL at the end and also saves it as the `pqc_report_url` artifact:
 
 ```
-http://<reports public IP>/pqc/profile-report.html
+http://<reports public IP>/reports/profile-report.html
 ```
 
-The CBOMs and per-profile verdict JSON files are in the same directory: `http://<reports public IP>/pqc/`.
+The CBOMs and per-profile verdict JSON files are in the same directory: `http://<reports public IP>/reports/`. The report server index at `http://<reports public IP>/` links to every `*.html` under `/reports/`.
 
 > **Note:** The job leaves the upstream `pqc_report_host` variable unset. If you set it, the upstream playbook also deploys nginx on port 8080 on that host. The Deploy Cloud Stack security group does not open port 8080.
 
