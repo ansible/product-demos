@@ -1,8 +1,27 @@
 ---
+- name: Validate discovery hosts
+  hosts: all:localhost
+  gather_facts: false
+
+  tasks:
+    - name: Require localhost and at least one host to scan in the limit
+      ansible.builtin.assert:
+        that:
+          - "'localhost' in ansible_play_hosts_all"
+          - ansible_play_hosts_all | difference(['localhost']) | length > 0
+        fail_msg: >-
+          The job limit '{{ ansible_limit | default('none') }}' must include
+          localhost and at least one Linux host to scan. Matched hosts:
+          {{ ansible_play_hosts_all | join(', ') }}. Set the limit to
+          localhost plus your Linux hosts or groups, for example
+          localhost:aws-rhel9:aws-rhel10.
+      run_once: true
+      delegate_to: localhost
+
 - name: Discover and qualify cryptographic posture
   ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
 
-- name: Publish the PQC report to the cloud stack report server
+- name: Publish the PQC report to the report server
   hosts: localhost
   connection: local
   gather_facts: false
@@ -21,7 +40,9 @@
           - _pqc_report_server in groups['all']
         fail_msg: >-
           Report server '{{ _pqc_report_server }}' is not in the inventory.
-          Run Deploy Cloud Stack in AWS first, then sync the AWS Inventory.
+          In Ansible Product Demos, run Deploy Cloud Stack in AWS first, then
+          sync the AWS Inventory. Otherwise, set the Report server survey
+          answer to a RHEL host in the job inventory.
 
     - name: Ensure swap for DNF operations on the report server
       ansible.builtin.include_tasks:

@@ -1,13 +1,13 @@
 # PQC Discover and Qualify
 
 
-Scans the RHEL hosts from Deploy Cloud Stack in AWS for post-quantum cryptography (PQC) readiness using [`pqc.ansible`](https://github.com/ansible-tmm/pqc.ansible). The job writes a Cryptographic Bill of Materials (CBOM) for each host, checks each CBOM against the framework profiles that ship with the collection (NIST IR 8547, CNSA 2.0, BSI TR-02102-1, EU PQC, PCI DSS 12.3.3), and publishes an HTML and JSON fleet report to the cloud stack report server. The scan reads the hosts and does not change them.
+Scans Linux hosts for post-quantum cryptography (PQC) readiness using [`pqc.ansible`](https://github.com/ansible-tmm/pqc.ansible). The job writes a Cryptographic Bill of Materials (CBOM) for each host, checks each CBOM against the framework profiles that ship with the collection (NIST IR 8547, CNSA 2.0, BSI TR-02102-1, EU PQC, PCI DSS 12.3.3), and publishes an HTML and JSON fleet report to a report server. By default it targets the hosts from Deploy Cloud Stack in AWS. The scan reads the hosts and does not change them.
 
 > **Coming soon:** Windows support for PQC discovery. This job scans RHEL hosts only for now. Windows hosts will be added once `pqc.ansible` can build Windows CBOMs and reports.
 
 ## Prerequisites
 
-- Run **Deploy Cloud Stack in AWS** to create the target VMs (`aws-rhel9`, `aws-rhel10`) and the report server (`reports`)
+- Run **Deploy Cloud Stack in AWS** to create the target VMs (`aws-rhel9`, `aws-rhel10`) and the report server (`reports`). To use your own hosts instead, see [Run without Deploy Cloud Stack](#run-without-deploy-cloud-stack).
 - SSH private key on **APD Machine Credential**
 - The job's execution environment must include the `pqc.ansible` collection. The **Product Demos EE** built from [`execution_environments/`](https://github.com/ansible/product-demos/tree/main/execution_environments) includes it.
 
@@ -25,6 +25,8 @@ This job template does not depend on the Deploy Cloud Stack workflow and is not 
 |--------|----------|------|----------|---------|
 | Report server | `_report_server` | text | Yes | `reports` |
 
+The report server must be a host in the job inventory. The playbook reaches it with `delegate_to`, so it does not need to be in the limit.
+
 ## Limit
 
 The imported playbook scans every host in the job limit except `localhost`, so the template sets **Limit** to `localhost:aws-rhel9:aws-rhel10` and prompts for it at launch. If you change the limit:
@@ -32,6 +34,25 @@ The imported playbook scans every host in the job limit except `localhost`, so t
 - **Keep `localhost` in it.** The report is built and published by plays that run on `localhost`. If the limit leaves out `localhost`, those plays are skipped and the job still finishes, but with no report.
 - Add only Linux hosts. Leave out Windows hosts and the report server.
 - The report server does not need to be in the limit because the playbook reaches it with `delegate_to`.
+
+The job checks the limit before the scan starts. It fails with a message that shows the limit and the matched hosts if `localhost` is missing or no host besides `localhost` matches.
+
+## Run without Cloud Stack
+
+The defaults target the Deploy Cloud Stack hosts. To scan your own Linux hosts, you need:
+
+- Linux hosts to scan, in the job template's inventory
+- A host for the report server, in the same inventory. The job installs httpd on it and serves the report on port 80, so port 80 must be reachable from your browser.
+- A machine credential on the job template that can SSH to every host and become root. The job uses `become` on the scanned hosts and the report server.
+
+At launch, override two prompts:
+
+| Prompt | Default | Override |
+|--------|---------|----------|
+| **Limit** | `localhost:aws-rhel9:aws-rhel10` | `localhost:` followed by your hosts or groups, for example `localhost:rhel_servers` or `localhost:web01:web02` |
+| **Report server** survey | `reports` | Inventory hostname of your report server, for example `report01` |
+
+Keep `localhost` in the limit and leave the report server out of it. The report URL uses the report server's `ansible_host`, or its inventory hostname if `ansible_host` is not set.
 
 ## How it works
 
