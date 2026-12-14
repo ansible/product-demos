@@ -31,14 +31,17 @@
       {{ _ao_pg_secret.resources[0].data.password | b64decode }}
   no_log: true
 
-- name: Ensure the execution-plane-postgres-secret exists
+# Newer aapctl names this execution-plane-postgres-secret. When
+# spec.postgres.executionPlaneDatabase is omitted, the operator falls back to
+# {cr-name}-execution-plane-database. Create both so either path is valid.
+- name: Ensure execution-plane postgres secrets exist
   kubernetes.core.k8s:
     state: present
     definition:
       apiVersion: v1
       kind: Secret
       metadata:
-        name: execution-plane-postgres-secret
+        name: "{{ item }}"
         namespace: "{{ ao_namespace }}"
       type: kubernetes.io/basic-auth
       stringData:
@@ -47,6 +50,11 @@
         port: "{{ _ao_ep_pg_port | string }}"
         username: "{{ _ao_ep_pg_username }}"
         password: "{{ _ao_ep_pg_password }}"
+  loop:
+    - execution-plane-postgres-secret
+    - "{{ ao_cr_name | default('automation-orchestrator') }}-execution-plane-database"
+  loop_control:
+    label: "{{ item }}"
   no_log: true
 
 - name: Ensure the CloudNativePG execution_plane Database exists
