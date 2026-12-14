@@ -4,21 +4,12 @@ image="${manifest##*/}"  # everything up to and including last slash, e.g. "apd-
 
 if [[ "$(uname -s)" == "Linux" ]]
 then
-    source /etc/os-release
-
-    if [[ "$ID" == "rhel" ]]
+    if ! ls /proc/sys/fs/binfmt_misc/qemu-* &>/dev/null
     then
-        echo "RHEL does not include the necessary QEMU RPMs for creating multi-arch EE images,"
-        echo "please run this script on a Fedora system with the qemu-user-static RPM installed"
-        exit 1
-    fi
-
-    if [[ "$ID" == "fedora" ]]
-    then
-        if ! rpm -q --quiet qemu-user-static
+        echo "QEMU binfmt_misc handlers not found. Registering via tonistiigi/binfmt..."
+        if ! sudo podman run --privileged --rm tonistiigi/binfmt --install all
         then
-            echo "Please install the qemu-user-static RPM before continuing, it is required"
-            echo "for building multi-arch EE images"
+            echo "Failed to register QEMU binfmt handlers. Cannot build multi-arch EE images."
             exit 1
         fi
     fi
