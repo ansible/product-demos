@@ -21,61 +21,45 @@
 - name: Discover and qualify cryptographic posture
   ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
 
-- name: Publish the PQC report to the report server
+- name: Publish the PQC report to the S3 report bucket
   hosts: localhost
   connection: local
   gather_facts: false
 
   vars:
-    _pqc_report_server: "{{ _report_server | default('reports', true) }}"
     _pqc_report_src: "{{ hostvars['localhost']['pqc_report_dir'] | default('/tmp/pqc-reports', true) }}"
-    _pqc_reports_dir: /var/www/html/reports
+    _pqc_report_index: profile-report.html
 
   tasks:
-    - name: Require the report server in the inventory
+    - name: Check for the PQC profile report
+      ansible.builtin.stat:
+        path: "{{ _pqc_report_src }}/{{ _pqc_report_index }}"
+      register: _pqc_report_index_stat
+
+    - name: Require the PQC profile report
       ansible.builtin.assert:
         that:
-          - _pqc_report_server in groups['all']
+          - _pqc_report_index_stat.stat.exists
         fail_msg: >-
-          Report server '{{ _pqc_report_server }}' is not in the inventory.
-          In Ansible Product Demos, run Deploy Cloud Stack in AWS first, then
-          sync the AWS Inventory. Otherwise, set the Report server survey
-          answer to a RHEL host in the job inventory.
+          {{ _pqc_report_src }}/{{ _pqc_report_index }} was not found. The
+          discover and qualify plays did not produce a profile report.
 
-    - name: Ensure report server httpd and reports directory
+    # Publish under pqc_profile/ so the VPC report's bucket-root index.html
+    # and any other reports in the bucket are left untouched.
+    - name: Publish the PQC report to S3 under pqc_profile/
       ansible.builtin.include_role:
-        name: demo.patching.report_server
-        apply:
-          become: true
-          delegate_to: "{{ _pqc_report_server }}"
-
-    - name: Copy the PQC report files
-      ansible.builtin.copy:
-        src: "{{ _pqc_report_src }}/"
-        dest: "{{ _pqc_reports_dir }}/"
-        mode: "0644"
-        directory_mode: "0755"
-      become: true
-      delegate_to: "{{ _pqc_report_server }}"
-
-    - name: Publish landing page
-      ansible.builtin.include_role:
-        name: demo.patching.report_server
-        tasks_from: linux_landing_page
-        apply:
-          become: true
-          delegate_to: "{{ _pqc_report_server }}"
-
-    - name: Build the report URL
-      ansible.builtin.set_fact:
-        _pqc_report_url: >-
-          http://{{ hostvars[_pqc_report_server]['ansible_host'] | default(_pqc_report_server) }}/reports/profile-report.html
+        name: demo.cloud.build_report_s3
+      vars:
+        reports_aws_region: "{{ create_vm_aws_region | default('us-east-1') }}"
+        reports_aws_key_prefix: pqc_profile
+        reports_aws_files_dir: "{{ _pqc_report_src }}"
+        reports_aws_index_src: "{{ _pqc_report_src }}/{{ _pqc_report_index }}"
 
     - name: Display the report URL
       ansible.builtin.debug:
-        msg: "PQC profile report available at {{ _pqc_report_url }}"
+        msg: "PQC profile report available at {{ reports_aws_report_url }}"
 
     - name: Publish the report URL for Automation Controller
       ansible.builtin.set_stats:
         data:
-          pqc_report_url: "{{ _pqc_report_url }}"
+          pqc_report_url: "{{ reports_aws_report_url }}"

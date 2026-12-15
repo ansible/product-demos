@@ -682,9 +682,9 @@ controller_templates:
     description: >-
       Scan RHEL hosts for post-quantum cryptography readiness, qualify each
       host against the pqc.ansible framework profiles, and publish the report
-      to a report server. Defaults target Deploy Cloud Stack in AWS. Without
-      the cloud stack, set the limit to localhost plus your Linux hosts and
-      the Report server survey answer to a RHEL host in the inventory.
+      to the pqc_profile/ folder of the AWS S3 report bucket. Defaults target
+      Deploy Cloud Stack in AWS. Without the cloud stack, set the limit to
+      localhost plus your Linux hosts.
     labels:
       - linux
       - compliance
@@ -693,6 +693,7 @@ controller_templates:
     organization: Ansible Product Demos (APD)
     credentials:
       - APD Machine Credential
+      - AWS
     project: Ansible Product Demos
     playbook: linux/pqc_discover_and_qualify.yml
     inventory: Ansible Product Demos Inventory
@@ -701,20 +702,6 @@ controller_templates:
     notification_templates_error: Telemetry
     limit: localhost:aws-rhel9:aws-rhel10
     ask_limit_on_launch: true
-    survey_enabled: true
-    survey:
-      name: ''
-      description: ''
-      spec:
-        - question_name: Report server
-          question_description: >-
-            Inventory host that serves the PQC report on port 80. Leave it
-            out of the limit so it is not scanned. Default is reports, from
-            Deploy Cloud Stack in AWS.
-          type: text
-          variable: _report_server
-          required: true
-          default: reports
 
 controller_workflows:
   - name: "Linux | Compliance Workflow"

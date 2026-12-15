@@ -731,14 +731,13 @@
   status: active
   tags:
     - Playbook
-    - Survey
     - AWS
     - Compliance
     - Reporting
   thumbnail:
     gradient: "linear-gradient(135deg, #7c3aed 0%, #312e81 100%)"
     icon: "🔐"
-  blurb: "Scan linux hosts for post-quantum cryptography readiness and publish the profile report to a report server. Windows support is coming soon."
+  blurb: "Scan linux hosts for post-quantum cryptography readiness and publish the profile report to the AWS S3 report bucket. Windows support is coming soon."
   stats:
     playbooks: 1
   github_path: linux/pqc_discover_and_qualify.yml
