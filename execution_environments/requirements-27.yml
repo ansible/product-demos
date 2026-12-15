@@ -69,14 +69,10 @@ collections:
   - name: redhat.openshift_virtualization
     version: "<2.4.0"
   # other demos
-  - name: cloud.terraform
-    version: "<4.1.0"
   - name: community.crypto
-    version: ">=3.6.0"
+    version: ">=2.0.0"
   - name: community.hashi_vault
-    version: ">=7.1.0"
-  - name: hashicorp.terraform
-    version: "<2.2.0"
+    version: ">=6.0.0"
   - name: hashicorp.vault
     version: "<1.4.0"
   - name: https://github.com/ansible-tmm/pqc.ansible.git
