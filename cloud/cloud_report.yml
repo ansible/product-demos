@@ -30,6 +30,8 @@
     - name: Load report to host on AWS S3
       ansible.builtin.include_role:
         name: demo.cloud.build_report_s3
+      vars:
+        reports_aws_region: "{{ create_vm_aws_region | default('us-east-1') }}"
       when: inventory_hostname == 'localhost'
 
     - name: Print all host_vars

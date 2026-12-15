@@ -20,6 +20,14 @@ Scans Linux hosts for post-quantum cryptography (PQC) readiness using [`pqc.ansi
 
 This job template does not depend on the Deploy Cloud Stack workflow and is not part of it. Launch it on its own once the stack is up.
 
+## Survey prompts
+
+| Prompt | Variable | Type | Required | Default |
+|--------|----------|------|----------|---------|
+| AWS Region | `create_vm_aws_region` | multiple choice | Yes | `us-east-2` |
+
+Choose the region you picked for Deploy Cloud Stack in AWS. The VPC report created the S3 report bucket in that region, and the report URL depends on it.
+
 ## Limit
 
 The imported playbook scans every host in the job limit except `localhost`, so the template sets **Limit** to `localhost:aws-rhel9:aws-rhel10` and prompts for it at launch. If you change the limit:
@@ -49,7 +57,7 @@ At launch, set **Limit** to `localhost:` followed by your hosts or groups, for e
 The job prints the report URL at the end and also saves it as the `pqc_report_url` artifact:
 
 ```
-http://reports-pd-<AWS account ID>.s3-website-<region>.amazonaws.com/pqc_profile/
+http://reports-pd-<AWS account ID>.s3-website.<region>.amazonaws.com/pqc_profile/index.html
 ```
 
 The CBOMs and per-profile verdict JSON files are under the same prefix, for example `.../pqc_profile/profile-report.json`.

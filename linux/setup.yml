@@ -705,6 +705,24 @@ controller_templates:
     notification_templates_error: Telemetry
     limit: localhost:aws-rhel9:aws-rhel10
     ask_limit_on_launch: true
+    survey_enabled: true
+    survey:
+      name: ''
+      description: ''
+      spec:
+        - question_name: AWS Region
+          question_description: >-
+            AWS region of the S3 report bucket. Use the region chosen for
+            Deploy Cloud Stack in AWS, where the VPC report created the bucket.
+          type: multiplechoice
+          variable: create_vm_aws_region
+          required: true
+          default: us-east-2
+          choices:
+            - us-east-1
+            - us-east-2
+            - us-west-1
+            - us-west-2
 
 controller_workflows:
   - name: "Linux | Compliance Workflow"

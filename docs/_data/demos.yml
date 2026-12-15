@@ -731,6 +731,7 @@
   status: active
   tags:
     - Playbook
+    - Survey
     - AWS
     - Compliance
     - Reporting

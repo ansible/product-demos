@@ -33,7 +33,7 @@ Defaults live in `defaults/main.yml`.
 | `reports_aws_files_dir` | `{{ playbook_dir }}/files` | Local directory synced into the bucket under the prefix |
 | `reports_aws_index_src` | `{{ playbook_dir }}/index.html` | Local file uploaded as `<prefix>/index.html` |
 
-The role sets `reports_aws_report_url` to the website URL of the published prefix. Sync uses checksums and `index.html` is uploaded only when it differs, so reruns with unchanged content make no changes. Keys outside the prefix are never modified or deleted.
+The role sets `reports_aws_report_url` to the website URL of `<prefix>/index.html`, using the `s3-website.<region>` endpoint form, which resolves in every region. The older `s3-website-<region>` form does not exist in newer regions such as `us-east-2`. Callers should always set `reports_aws_region` to the region where the bucket was created. The default `us-east-1` only fits buckets created there. Sync uses checksums and `index.html` is uploaded only when it differs, so reruns with unchanged content make no changes. Keys outside the prefix are never modified or deleted.
 
 ## Entry points
 
