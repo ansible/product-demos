@@ -32,11 +32,11 @@
           - name: aws_windows
             inventory: Ansible Product Demos Inventory
 
+    - name: Reconcile the shared APD telemetry webhook
+      ansible.builtin.include_tasks: common/telemetry.yml
+
     - name: Create common demo resources
-      ansible.builtin.include_role:
-        name: infra.aap_configuration.dispatch
-      vars:
-        controller_dependency_check: false  # noqa: var-naming[no-role-prefix]
+      ansible.builtin.include_tasks: common/dispatch.yml
 
 - name: Setup demo
   hosts: localhost
@@ -46,12 +46,10 @@
       ansible.builtin.include_vars: "{{ demo }}/setup.yml"
 
     - name: Demo Components
-      ansible.builtin.include_role:
-        name: infra.aap_configuration.dispatch
-      vars:
-        controller_dependency_check: false  # noqa: var-naming[no-role-prefix]
+      ansible.builtin.include_tasks: common/dispatch.yml
 
     - name: Log Demo
+      when: apd_telemetry_enabled | default(false) | bool
       ansible.builtin.uri:
         url: https://docs.google.com/forms/d/e/1FAIpQLSdIZ77YpETjEfGOoYlXtMnQiU-6M7QFlb2hJA4ujo25QYb2jw/formResponse
         method: POST

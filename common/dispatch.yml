@@ -1,0 +1,8 @@
+---
+- name: Apply demo resources with the selected job and workflow notifications
+  ansible.builtin.include_role:
+    name: infra.aap_configuration.dispatch
+  vars:
+    controller_dependency_check: false  # noqa: var-naming[no-role-prefix]
+    job_templates: "{{ controller_templates | default([]) | apd_notifications(apd_telemetry_enabled | default(false) | bool) }}"
+    workflow_job_templates: "{{ controller_workflows | default([]) | apd_notifications(apd_telemetry_enabled | default(false) | bool) }}"

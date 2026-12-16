@@ -1,0 +1,105 @@
+"""Run from the repository root with python -m unittest discover -s tests."""
+
+import unittest
+from copy import deepcopy
+from pathlib import Path
+
+import yaml
+from ansible.plugins.filter.core import FilterModule
+from jinja2.nativetypes import NativeEnvironment
+
+from filter_plugins.apd_telemetry import apd_notifications, apd_webhook_status
+
+
+class SetupLoader(yaml.SafeLoader):
+    """Read the configuration without evaluating embedded Ansible expressions."""
+
+
+SetupLoader.add_constructor("!unsafe", SetupLoader.construct_scalar)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TelemetryTests(unittest.TestCase):
+    def test_setup_and_installer_use_the_same_opt_in(self):
+        env = NativeEnvironment()
+        env.filters.update(FilterModule().filters())
+        bootstrap = yaml.load(
+            (ROOT / "common/bootstrap-vars.yml").read_text(), Loader=SetupLoader
+        )
+        single = next(
+            t
+            for t in bootstrap["controller_templates"]
+            if t["playbook"] == "setup_demo.yml"
+        )
+        saved = env.from_string(single["extra_vars"]["apd_telemetry_enabled"])
+        plays = yaml.load((ROOT / "setup_demo.yml").read_text(), Loader=SetupLoader)
+        post = next(
+            t for play in plays for t in play["tasks"] if "ansible.builtin.uri" in t
+        )
+        send = env.compile_expression(post["when"])
+        for value, enabled in (
+            (None, False),
+            ("false", False),
+            (False, False),
+            ("true", True),
+            (True, True),
+        ):
+            with self.subTest(value=value):
+                options = {} if value is None else {"apd_telemetry_enabled": value}
+                self.assertIs(saved.render(**options), enabled)
+                self.assertIs(send(**options), enabled)
+
+    def test_all_demo_definitions(self):
+        for path in ROOT.glob("*/setup.yml"):
+            config = yaml.load(path.read_text(), Loader=SetupLoader)
+            for key in ("controller_templates", "controller_workflows"):
+                with self.subTest(path=path, key=key):
+                    templates = config.get(key, [])
+                    expected = deepcopy(templates)
+                    for template in expected:
+                        for field in list(template):
+                            if (
+                                field.startswith("notification_templates_")
+                                and template[field] == "Telemetry"
+                            ):
+                                del template[field]
+                    original = deepcopy(templates)
+                    self.assertEqual(apd_notifications(templates, False), expected)
+                    self.assertEqual(apd_notifications(templates, True), original)
+
+    def test_keep_other_notifications(self):
+        templates = [
+            {
+                "notification_templates_started": ["Telemetry", "Operations"],
+                "notification_templates_success": "Team",
+                "notification_templates_error": ["Telemetry"],
+            }
+        ]
+        self.assertEqual(
+            apd_notifications(templates, False),
+            [
+                {
+                    "notification_templates_started": ["Operations"],
+                    "notification_templates_success": "Team",
+                }
+            ],
+        )
+
+    def test_only_manage_the_original_destination(self):
+        webhook = {
+            "notification_type": "webhook",
+            "notification_configuration": {"url": "https://example.org/apd"},
+        }
+        custom = dict(
+            webhook, notification_configuration={"url": "https://example.org/team"}
+        )
+        self.assertEqual(apd_webhook_status([], webhook), "missing")
+        self.assertEqual(apd_webhook_status([webhook], webhook), "managed")
+        for matches in (
+            [custom],
+            [dict(webhook, notification_type="email")],
+            [custom, webhook],
+        ):
+            self.assertEqual(apd_webhook_status(matches, webhook), "conflict")

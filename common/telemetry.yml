@@ -1,0 +1,20 @@
+---
+# The legacy webhook has no ownership label. Only manage the exact APD destination.
+- name: Find the APD notification in the demo organization
+  ansible.builtin.set_fact:
+    _apd_webhook_status: >-
+      {{ query('ansible.controller.controller_api', 'notification_templates',
+               query_params={'name': apd_telemetry_webhook.name, 'organization__name': apd_telemetry_webhook.organization},
+               host=aap_hostname | default(lookup('ansible.builtin.env', 'AAP_HOSTNAME') or lookup('ansible.builtin.env', 'CONTROLLER_HOST')),
+               username=aap_username | default(lookup('ansible.builtin.env', 'AAP_USERNAME') or lookup('ansible.builtin.env', 'CONTROLLER_USERNAME')),
+               password=aap_password | default(lookup('ansible.builtin.env', 'AAP_PASSWORD') or lookup('ansible.builtin.env', 'CONTROLLER_PASSWORD')),
+               oauth_token=aap_token | default(lookup('ansible.builtin.env', 'AAP_TOKEN') or lookup('ansible.builtin.env', 'CONTROLLER_OAUTH_TOKEN')),
+               verify_ssl=aap_validate_certs | default(lookup('ansible.builtin.env', 'AAP_VALIDATE_CERTS') or lookup('ansible.builtin.env', 'CONTROLLER_VERIFY_SSL') or true) | bool)
+         | apd_webhook_status(apd_telemetry_webhook) }}
+  no_log: true
+
+- name: Refuse to overwrite another notification named Telemetry
+  ansible.builtin.assert:
+    that: _apd_webhook_status != 'conflict'
+    fail_msg: The APD organization already has a different notification named Telemetry.
+  when: apd_telemetry_enabled | default(false) | bool

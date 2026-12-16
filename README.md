@@ -68,6 +68,14 @@ ansible-navigator run install-apd.yml \
 > [!IMPORTANT]
 > If your AAP deployment uses self-signed or untrusted TLS certificates, `aap_validate_certs` must be set to the boolean `false` (not the string `"false"`).  Use the JSON syntax shown above: `-e '{"aap_validate_certs": false}'`
 
+### Optional telemetry
+
+Automatic telemetry is off by default. To opt in, add `-e apd_telemetry_enabled=true` to the `install-apd.yml` command above. The installer saves the setting on **APD | Single demo setup**, which also runs each selection from **APD | Multi-demo setup**. If you run `setup_demo.yml` directly, pass the same option on each run.
+
+When enabled, setup sends the demo category and the value of `AWX_HOST` (if set) to Google Forms at `docs.google.com`. APD also configures a shared **Telemetry** webhook to send Controller job and workflow start, success and failure notifications to Google Apps Script at `script.google.com`. These notifications can include job names, IDs, status and Controller URLs.
+
+To turn telemetry off after an upgrade or a previous opt-in, sync the project, rerun the installer without the option, then run setup for any demo. Setup removes the original APD webhook and its subscriptions across all domains. A different notification with the same name is left alone and prevents opt-in. To enable notifications again for all installed domains, opt in and rerun setup for each one. Sending feedback manually is a separate action.
+
 ### Use a pre-installed APD environment on the Red Hat Demo Platform (account required)
 
 For Red Hat associates and partners, there is an Ansible Product Demos catalog item [available on demo.redhat.com](https://red.ht/apd-sandbox) that provides a pre-installed environment for demo purposes.  An existing account is required for access to the Red Hat Demo Platform system.
