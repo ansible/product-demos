@@ -57,7 +57,7 @@
       ansible.builtin.include_role:
         name: demo.cloud.build_report_s3
       vars:
-        reports_aws_region: "{{ create_vm_aws_region | default('us-east-1') }}"
+        reports_aws_region: "{{ create_vm_aws_region | default('us-east-2') }}"
         reports_aws_key_prefix: pqc_profile
         reports_aws_files_dir: "{{ _pqc_report_src }}"
         reports_aws_index_src: "{{ _pqc_report_src }}/{{ _pqc_report_index }}"

@@ -1,6 +1,5 @@
 # PQC Discover and Qualify
 
-
 Scans Linux hosts for post-quantum cryptography (PQC) readiness using [`pqc.ansible`](https://github.com/ansible-tmm/pqc.ansible). The job writes a Cryptographic Bill of Materials (CBOM) for each host and checks each CBOM against the framework profiles that ship with the collection: NIST IR 8547 (standard and high impact), CNSA 2.0, BSI TR-02102-1, EU PQC (high risk), and PCI DSS 12.3.3. By default it publishes an HTML and JSON fleet report to the AWS S3 report bucket under `pqc_profile/`. You can [turn publishing off](#turn-off-s3-publishing). The scan reads the hosts and does not change them.
 
 > **Coming soon:** Windows support for PQC discovery. This job scans Linux hosts only for now. Windows hosts will be added once `pqc.ansible` can build Windows CBOMs and reports.

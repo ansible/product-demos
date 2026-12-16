@@ -2,6 +2,10 @@
 manifest=${1:-quay.io/ansible-product-demos/apd-ee-26}
 image="${manifest##*/}"  # everything up to and including last slash, e.g. "apd-ee-26"
 
+# Multi-arch builds need QEMU binfmt_misc handlers. On Linux, if none are
+# registered, this runs a privileged container that registers them on the
+# host kernel. That change is host-wide and persists until reboot, so be
+# aware of it on shared build hosts.
 if [[ "$(uname -s)" == "Linux" ]]
 then
     if ! ls /proc/sys/fs/binfmt_misc/qemu-* &>/dev/null

@@ -43,12 +43,6 @@
     file_change_strategy: checksum
     region: "{{ reports_aws_region }}"
 
-- name: Get bucket objects
-  amazon.aws.s3_object_info:
-    bucket_name: "{{ reports_aws_bucket_name }}"
-    region: "{{ reports_aws_region }}"
-  register: bucket_objects
-
 - name: Put index.html
   amazon.aws.s3_object:
     bucket: "{{ reports_aws_bucket_name }}"
