@@ -58,8 +58,3 @@
     - name: Display the report URL
       ansible.builtin.debug:
         msg: "PQC profile report available at {{ reports_aws_report_url }}"
-
-    - name: Publish the report URL for Automation Controller
-      ansible.builtin.set_stats:
-        data:
-          pqc_report_url: "{{ reports_aws_report_url }}"
