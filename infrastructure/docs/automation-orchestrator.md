@@ -48,6 +48,10 @@ Install rewrites CI/CD close/rollback ServiceNow notes to trigger-based text so 
 
 No cloud stack. After Install, open **Task Step Example**, leave the default question (or edit it), and Run. Seed injects both the model (`llm_model_id`) and the **APD LiteMaaS** LLM Provider credential (`credential_id`) on the AI task step — model alone is not enough to call LiteMaaS.
 
+Install automatically applies a temporary, version-pinned structured-output workaround for [AAP-99739](https://redhat.atlassian.net/browse/AAP-99739). It applies only to object schemas on Task Agents without tools. The original backend (`22279cf11cc6`) prompts for JSON and validates up to three answers. The newer backend (`7d0772be1dbb`) first tries native tool arguments and JSON mode. If neither yields a valid object, it makes one additional plain completion per attempt using the existing schema prompt. The native validator checks the result. Invalid responses follow the backend retry policy, so a failed attempt can incur two model calls. A recovered response records `workshop_prompt_json` in the result metadata.
+
+Remove an active overlay before changing backend images. If the image already changed, remove the old overlay before installing the matching one. Unsupported AO images fail the workaround preflight. The deployment overlay is not operator-supported and may need verification after reconciliation or an upgrade. To remove it after a product release with the fix, launch Install with the extra variable `ao_workaround_state: absent`; removal restarts the background workers. Once existing overlays are removed, the temporary workaround block and `ao/workaround` directory can be deleted from this project.
+
 ### Multi-OS Cloud Patching — manual trigger
 
 The seeded workflow pre-fills inventory limits for the cloud stack. Set **`aws_region`** to the region where you deployed the stack, then run:

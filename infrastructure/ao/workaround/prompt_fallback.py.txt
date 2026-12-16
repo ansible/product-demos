@@ -1,0 +1,24 @@
+            # Preserve native tool argument and JSON recovery. If the gateway
+            # returned no valid object, reuse the schema prompt without JSON mode.
+            workshop_fallback = candidate is None and response_schema.get("type") == "object"
+            if workshop_fallback:
+                if raw_message is not None:
+                    entry = self._build_token_usage_entry(raw_message)
+                    if entry is not None:
+                        self._retry_billed_token_entries.append(entry)
+                try:
+                    raw_message = await record_llm_call(
+                        get_metrics_recorder(),
+                        lambda: self.llm.ainvoke(messages),
+                        model=getattr(self.llm, "model_name", None),
+                    )
+                    candidate = self._resolve_extraction_candidate(
+                        None, raw_message, raw_message.text, response_schema
+                    )
+                except AgentOrchestratorError:
+                    raise
+                except Exception:
+                    # Do not degrade into unvalidated standard execution.
+                    self._fail_toolless_structured_output(ctx, None)
+                if candidate is None:
+                    self._fail_toolless_structured_output(ctx, raw_message)
