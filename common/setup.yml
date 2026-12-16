@@ -486,4 +486,4 @@ apd_telemetry_webhook:
 # Removing the old webhook also detaches its job and workflow notifications.
 controller_notifications: >-
   {{ [apd_telemetry_webhook] if apd_telemetry_enabled | default(false) | bool
-     else [apd_telemetry_webhook | combine({'state': 'absent'})] if _apd_webhook_status == 'managed' else [] }}
+     else [apd_telemetry_webhook | combine({'state': 'absent'})] if _apd_webhook_status | default('missing') == 'managed' else [] }}

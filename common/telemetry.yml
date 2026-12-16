@@ -1,7 +1,9 @@
 ---
-# The legacy webhook has no ownership label. Only manage the exact APD destination.
+# Match name, organization, notification type and exact URL. A rotated URL
+# is a conflict. Keep that notification and detach only APD event references.
 - name: Find the APD notification in the demo organization
   ansible.builtin.set_fact:
+    _apd_telemetry_org: "{{ apd_telemetry_webhook.organization }}"
     _apd_webhook_status: >-
       {{ query('ansible.controller.controller_api', 'notification_templates',
                query_params={'name': apd_telemetry_webhook.name, 'organization__name': apd_telemetry_webhook.organization},

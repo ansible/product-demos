@@ -74,7 +74,13 @@ Automatic telemetry is off by default. To opt in, add `-e apd_telemetry_enabled=
 
 When enabled, setup sends the demo category and the value of `AWX_HOST` (if set) to Google Forms at `docs.google.com`. APD also configures a shared **Telemetry** webhook to send Controller job and workflow start, success and failure notifications to Google Apps Script at `script.google.com`. These notifications can include job names, IDs, status and Controller URLs.
 
-To turn telemetry off after an upgrade or a previous opt-in, sync the project, rerun the installer without the option, then run setup for any demo. Setup removes the original APD webhook and its subscriptions across all domains. A different notification with the same name is left alone and prevents opt-in. To enable notifications again for all installed domains, opt in and rerun setup for each one. Sending feedback manually is a separate action.
+To opt out, sync the project, rerun the installer without the option and run setup for any demo. You can also set `apd_telemetry_enabled` to `false` in the extra variables on **APD | Single demo setup** instead of rerunning the installer. Rerunning the installer without the option resets that setting to `false`.
+
+**Removal is global. Re-enabling is per domain.** One setup run removes the original APD webhook and its subscriptions across all domains. After opting back in, rerun setup for each domain you want to subscribe.
+
+APD recognizes its webhook by organization, name, type and exact URL. A different **Telemetry** notification, including one with a changed URL, blocks opt-in. On opt-out, APD leaves that notification in place and detaches it only from the events defined by common setup and the selected demo. Rerun setup for each previously configured domain in this case. Other notifications on those events are preserved.
+
+Opt-in continues to use the Google endpoints described above. Sending feedback manually is a separate action.
 
 ### Use a pre-installed APD environment on the Red Hat Demo Platform (account required)
 
