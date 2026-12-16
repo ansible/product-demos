@@ -80,7 +80,7 @@ collections:
     version: "<1.4.0"
   - name: https://github.com/ansible-tmm/pqc.ansible.git
     type: git
-    version: 1a4ff189a1ba5c8540c06a14f135f569114c7cd0
+    version: 3e0c89a9c07148d066429f07df91219cbb99fee4
   - name: servicenow.itsm
     version: ">=2.13.0"
   - name: redhat.rhbk
