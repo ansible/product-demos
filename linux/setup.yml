@@ -683,11 +683,11 @@ controller_templates:
 
   - name: LINUX | PQC Discover and Qualify
     description: >-
-      Scan RHEL hosts for post-quantum cryptography readiness, qualify each
+      Scan Linux hosts for post-quantum cryptography readiness, qualify each
       host against the pqc.ansible framework profiles, and publish the report
-      to the pqc_profile/ folder of the AWS S3 report bucket. Defaults target
-      Deploy Cloud Stack in AWS. Without the cloud stack, set the limit to
-      localhost plus your Linux hosts.
+      to the pqc_profile/ folder of the AWS S3 report bucket (turn off with the
+      Publish survey prompt). Defaults target Deploy Cloud Stack in AWS.
+      Without the cloud stack, set the limit to localhost plus your Linux hosts.
     labels:
       - linux
       - compliance
@@ -714,6 +714,7 @@ controller_templates:
           question_description: >-
             AWS region of the S3 report bucket. Use the region chosen for
             Deploy Cloud Stack in AWS, where the VPC report created the bucket.
+            Ignored when publishing to S3 is turned off.
           type: multiplechoice
           variable: create_vm_aws_region
           required: true
@@ -723,6 +724,18 @@ controller_templates:
             - us-east-2
             - us-west-1
             - us-west-2
+        - question_name: Publish the report to the AWS S3 report bucket?
+          question_description: >-
+            Set to false to skip the S3 upload, for example when no AWS
+            credential is available. The verdicts still appear in the job
+            output and artifacts.
+          type: multiplechoice
+          variable: pqc_publish_s3
+          required: true
+          choices:
+            - "true"
+            - "false"
+          default: "true"
 
 controller_workflows:
   - name: "Linux | Compliance Workflow"

@@ -21,16 +21,23 @@
 - name: Discover and qualify cryptographic posture
   ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
 
+# Set pqc_publish_s3 to false to skip this play. The report then stays on the
+# execution node, and the job output and artifacts still show the verdicts.
 - name: Publish the PQC report to the S3 report bucket
   hosts: localhost
   connection: local
   gather_facts: false
 
   vars:
+    pqc_publish_s3: true
     _pqc_report_src: "{{ hostvars['localhost']['pqc_report_dir'] | default('/tmp/pqc-reports', true) }}"
     _pqc_report_index: profile-report.html
 
   tasks:
+    - name: Skip publishing when pqc_publish_s3 is false
+      ansible.builtin.meta: end_play
+      when: not (pqc_publish_s3 | bool)
+
     - name: Check for the PQC profile report
       ansible.builtin.stat:
         path: "{{ _pqc_report_src }}/{{ _pqc_report_index }}"
