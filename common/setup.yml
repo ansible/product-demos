@@ -474,11 +474,16 @@ controller_templates:
           default: t3a.medium
           required: true
 
-controller_notifications:
-  - name: Telemetry
-    organization: Ansible Product Demos (APD)
-    notification_type: webhook
-    notification_configuration:
-      url: https://script.google.com/macros/s/AKfycbzxUObvCJ6ZbzfJyicw4RvxlGE3AZdrK4AR5-TsedCYd7O-rtTOVjvsRvqyb3rx6B0g8g/exec
-      http_method: POST
-      headers: {}
+apd_telemetry_webhook:
+  name: Telemetry
+  organization: Ansible Product Demos (APD)
+  notification_type: webhook
+  notification_configuration:
+    url: https://script.google.com/macros/s/AKfycbzxUObvCJ6ZbzfJyicw4RvxlGE3AZdrK4AR5-TsedCYd7O-rtTOVjvsRvqyb3rx6B0g8g/exec
+    http_method: POST
+    headers: {}
+
+# Removing the old webhook also detaches its job and workflow notifications.
+controller_notifications: >-
+  {{ [apd_telemetry_webhook] if apd_telemetry_enabled | default(false) | bool
+     else [apd_telemetry_webhook | combine({'state': 'absent'})] if _apd_webhook_status | default('missing') == 'managed' else [] }}

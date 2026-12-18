@@ -68,6 +68,20 @@ ansible-navigator run install-apd.yml \
 > [!IMPORTANT]
 > If your AAP deployment uses self-signed or untrusted TLS certificates, `aap_validate_certs` must be set to the boolean `false` (not the string `"false"`).  Use the JSON syntax shown above: `-e '{"aap_validate_certs": false}'`
 
+### Optional telemetry
+
+Automatic telemetry is off by default. To opt in, add `-e apd_telemetry_enabled=true` to the `install-apd.yml` command above. The installer saves the setting on **APD | Single demo setup**, which also runs each selection from **APD | Multi-demo setup**. If you run `setup_demo.yml` directly, pass the same option on each run.
+
+When enabled, setup sends the demo category and the value of `AWX_HOST` (if set) to Google Forms at `docs.google.com`. APD also configures a shared **Telemetry** webhook to send Controller job and workflow start, success and failure notifications to Google Apps Script at `script.google.com`. These notifications can include job names, IDs, status and Controller URLs.
+
+To opt out, sync the project, rerun the installer without the option and run setup for any demo. You can also set `apd_telemetry_enabled` to `false` in the extra variables on **APD | Single demo setup** instead of rerunning the installer. Rerunning the installer without the option resets that setting to `false`.
+
+**Removal is global. Re-enabling is per domain.** One setup run removes the original APD webhook and its subscriptions across all domains. After opting back in, rerun setup for each domain you want to subscribe.
+
+APD recognizes its webhook by organization, name, type and exact URL. A different **Telemetry** notification, including one with a changed URL, blocks opt-in. On opt-out, APD leaves that notification in place and detaches it only from the events defined by common setup and the selected demo. Rerun setup for each previously configured domain in this case. Other notifications on those events are preserved.
+
+Opt-in continues to use the Google endpoints described above. Sending feedback manually is a separate action.
+
 ### Use a pre-installed APD environment on the Red Hat Demo Platform (account required)
 
 For Red Hat associates and partners, there is an Ansible Product Demos catalog item [available on demo.redhat.com](https://red.ht/apd-sandbox) that provides a pre-installed environment for demo purposes.  An existing account is required for access to the Red Hat Demo Platform system.

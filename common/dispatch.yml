@@ -1,0 +1,32 @@
+---
+# The configuration roles omit empty association lists. On a name collision
+# detach just Telemetry by ID, leaving other alerts on the same event intact.
+- name: Detach conflicting Telemetry subscriptions from this demo
+  apd_detach_telemetry:
+    organization: "{{ _apd_telemetry_org }}"
+    job_templates: "{{ controller_templates | default([]) | apd_telemetry_events }}"
+    workflow_job_templates: "{{ controller_workflows | default([]) | apd_telemetry_events }}"
+    aap_hostname: "{{ aap_hostname | default(omit) }}"
+    aap_username: "{{ aap_username | default(omit) }}"
+    aap_password: "{{ aap_password | default(omit) }}"
+    aap_token: "{{ aap_token | default(omit) }}"
+    aap_validate_certs: "{{ aap_validate_certs | default(omit) }}"
+  when:
+    - not (apd_telemetry_enabled | default(false) | bool)
+    - _apd_webhook_status | default('missing') == 'conflict'
+
+- name: Filter template notifications before dispatch
+  ansible.builtin.set_fact:
+    _apd_jobs: "{{ controller_templates | default([]) | apd_notifications(apd_telemetry_enabled | default(false) | bool) }}"
+    _apd_workflows: "{{ controller_workflows | default([]) | apd_notifications(apd_telemetry_enabled | default(false) | bool) }}"
+  no_log: true
+
+- name: Apply demo resources with the selected job and workflow notifications
+  ansible.builtin.include_role:
+    name: infra.aap_configuration.dispatch
+  vars:
+    controller_dependency_check: false  # noqa: var-naming[no-role-prefix]
+    controller_templates: "{{ _apd_jobs }}"
+    controller_workflows: "{{ _apd_workflows }}"
+    job_templates: "{{ _apd_jobs }}"
+    workflow_job_templates: "{{ _apd_workflows }}"

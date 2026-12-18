@@ -120,6 +120,8 @@ controller_templates:
     inventory: Ansible Product Demos Inventory
     project: Ansible Product Demos
     playbook: setup_demo.yml
+    extra_vars:
+      apd_telemetry_enabled: "{{ apd_telemetry_enabled | default(false) | bool }}"
     credentials: AAP Credential
     execution_environment: Product Demos EE
     allow_simultaneous: true
