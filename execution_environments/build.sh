@@ -2,18 +2,35 @@
 manifest=${1:-quay.io/ansible-product-demos/apd-ee-26}
 image="${manifest##*/}"  # everything up to and including last slash, e.g. "apd-ee-26"
 
-# Multi-arch builds need QEMU binfmt_misc handlers. On Linux, if none are
-# registered, this runs a privileged container that registers them on the
-# host kernel. That change is host-wide and persists until reboot, so be
-# aware of it on shared build hosts.
 if [[ "$(uname -s)" == "Linux" ]]
 then
-    if ! ls /proc/sys/fs/binfmt_misc/qemu-* &>/dev/null
+    source /etc/os-release
+
+    if [[ "$ID" == "rhel" ]]
     then
-        echo "QEMU binfmt_misc handlers not found. Registering via tonistiigi/binfmt..."
-        if ! sudo podman run --privileged --rm tonistiigi/binfmt --install all
+        # RHEL does not ship qemu-user-static, but multi-arch builds work if
+        # QEMU binfmt_misc handlers have already been registered on the host
+        if ! ls /proc/sys/fs/binfmt_misc/qemu-* &>/dev/null
         then
-            echo "Failed to register QEMU binfmt handlers. Cannot build multi-arch EE images."
+            echo "QEMU binfmt_misc handlers are required for building multi-arch EE images,"
+            echo "but none are registered on this host. RHEL does not include the necessary"
+            echo "QEMU RPMs, but the handlers can be registered with the following command:"
+            echo ""
+            echo "    sudo podman run --privileged --rm tonistiigi/binfmt --install all"
+            echo ""
+            echo "Note that this is a host-wide change that persists until reboot."
+            echo "Alternatively, run this script on a Fedora system with the qemu-user-static"
+            echo "RPM installed, or on macOS."
+            exit 1
+        fi
+    fi
+
+    if [[ "$ID" == "fedora" ]]
+    then
+        if ! rpm -q --quiet qemu-user-static
+        then
+            echo "Please install the qemu-user-static RPM before continuing, it is required"
+            echo "for building multi-arch EE images"
             exit 1
         fi
     fi
