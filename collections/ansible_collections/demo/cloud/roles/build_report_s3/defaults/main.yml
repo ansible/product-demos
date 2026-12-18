@@ -1,4 +1,12 @@
 ---
-reports_aws_region: us-east-1
+reports_aws_region: us-east-2
 # When empty, the role derives reports-pd-<AWS account ID> at runtime.
 reports_aws_bucket_name: ""
+# S3 key prefix (folder) to publish under, e.g. "pqc_profile". Leading and
+# trailing slashes are optional and normalized. Empty publishes to the bucket
+# root, which is where the VPC report lives.
+reports_aws_key_prefix: ""
+# Local directory synced into the bucket (under reports_aws_key_prefix).
+reports_aws_files_dir: "{{ playbook_dir }}/files"
+# Local file uploaded as <reports_aws_key_prefix>index.html.
+reports_aws_index_src: "{{ playbook_dir }}/index.html"

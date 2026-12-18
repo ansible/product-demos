@@ -19,6 +19,7 @@ roles/*
 .cache/
 .ansible/
 **/tmp/
+.venv/
 __pycache__/
 *.pyc
 execution_environments/context/

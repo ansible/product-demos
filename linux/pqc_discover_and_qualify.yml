@@ -1,0 +1,67 @@
+---
+- name: Validate discovery hosts
+  hosts: all:localhost
+  gather_facts: false
+
+  tasks:
+    - name: Require localhost and at least one host to scan in the limit
+      ansible.builtin.assert:
+        that:
+          - "'localhost' in ansible_play_hosts_all"
+          - ansible_play_hosts_all | difference(['localhost']) | length > 0
+        fail_msg: >-
+          The job limit '{{ ansible_limit | default('none') }}' must include
+          localhost and at least one Linux host to scan. Matched hosts:
+          {{ ansible_play_hosts_all | join(', ') }}. Set the limit to
+          localhost plus your Linux hosts or groups, for example
+          localhost:aws-rhel9:aws-rhel10.
+      run_once: true
+      delegate_to: localhost
+
+- name: Discover and qualify cryptographic posture
+  ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
+
+# Set pqc_publish_s3 to false to skip this play. The report then stays on the
+# execution node, and the job output and artifacts still show the verdicts.
+- name: Publish the PQC report to the S3 report bucket
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    pqc_publish_s3: true
+    _pqc_report_src: "{{ hostvars['localhost']['pqc_report_dir'] | default('/tmp/pqc-reports', true) }}"
+    _pqc_report_index: profile-report.html
+
+  tasks:
+    - name: Skip publishing when pqc_publish_s3 is false
+      ansible.builtin.meta: end_play
+      when: not (pqc_publish_s3 | bool)
+
+    - name: Check for the PQC profile report
+      ansible.builtin.stat:
+        path: "{{ _pqc_report_src }}/{{ _pqc_report_index }}"
+      register: _pqc_report_index_stat
+
+    - name: Require the PQC profile report
+      ansible.builtin.assert:
+        that:
+          - _pqc_report_index_stat.stat.exists
+        fail_msg: >-
+          {{ _pqc_report_src }}/{{ _pqc_report_index }} was not found. The
+          discover and qualify plays did not produce a profile report.
+
+    # Publish under pqc_profile/ so the VPC report's bucket-root index.html
+    # and any other reports in the bucket are left untouched.
+    - name: Publish the PQC report to S3 under pqc_profile/
+      ansible.builtin.include_role:
+        name: demo.cloud.build_report_s3
+      vars:
+        reports_aws_region: "{{ create_vm_aws_region | default('us-east-2') }}"
+        reports_aws_key_prefix: pqc_profile
+        reports_aws_files_dir: "{{ _pqc_report_src }}"
+        reports_aws_index_src: "{{ _pqc_report_src }}/{{ _pqc_report_index }}"
+
+    - name: Display the report URL
+      ansible.builtin.debug:
+        msg: "PQC profile report available at {{ reports_aws_report_url }}"

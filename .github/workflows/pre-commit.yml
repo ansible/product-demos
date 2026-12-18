@@ -11,7 +11,9 @@ permissions:
 jobs:
   pre-commit-27:
     container:
-      image: quay.io/ansible-product-demos/apd-ee-27
+      # Pin to the EE that includes pqc.ansible (and ansible-lint on 2.7).
+      # Retag/move latest after merge, then this pin can return to :latest.
+      image: quay.io/ansible-product-demos/apd-ee-27:20261215
       options: --user root
     runs-on: ubuntu-latest
     steps:

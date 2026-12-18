@@ -4,11 +4,17 @@
   block:
     - name: Get AWS account ID
       amazon.aws.aws_caller_info:
+        region: "{{ reports_aws_region }}"
       register: reports_aws_caller_info
 
     - name: Set report bucket name
       ansible.builtin.set_fact:
         reports_aws_bucket_name: "reports-pd-{{ reports_aws_caller_info.account }}"
+
+- name: Normalize report key prefix
+  ansible.builtin.set_fact:
+    _reports_aws_key_prefix: >-
+      {{ (reports_aws_key_prefix | trim('/') ~ '/') if reports_aws_key_prefix | trim('/') else '' }}
 
 - name: Create report bucket
   amazon.aws.s3_bucket:
@@ -25,30 +31,41 @@
 - name: Configure bucket for website
   community.aws.s3_website:
     name: "{{ reports_aws_bucket_name }}"
+    region: "{{ reports_aws_region }}"
+    suffix: index.html
     state: present
 
 - name: Put website files
   community.aws.s3_sync:
     bucket: "{{ reports_aws_bucket_name }}"
-    file_root: "{{ playbook_dir }}/files"
+    file_root: "{{ reports_aws_files_dir }}"
+    key_prefix: "{{ _reports_aws_key_prefix }}"
+    file_change_strategy: checksum
     region: "{{ reports_aws_region }}"
-
-- name: Get bucket objects
-  amazon.aws.s3_object_info:
-    bucket_name: "{{ reports_aws_bucket_name }}"
-  register: bucket_objects
 
 - name: Put index.html
   amazon.aws.s3_object:
     bucket: "{{ reports_aws_bucket_name }}"
-    object: index.html
-    src: "{{ playbook_dir }}/index.html"
+    object: "{{ _reports_aws_key_prefix }}index.html"
+    src: "{{ reports_aws_index_src }}"
+    region: "{{ reports_aws_region }}"
     mode: put
-    overwrite: always
+    overwrite: different
     headers:
       ContentType: "text/html; charset=utf-8"
       ContentDisposition: inline
 
+- name: Set report URL
+  ansible.builtin.set_fact:
+    reports_aws_report_url: >-
+      http://{{ reports_aws_bucket_name }}.s3-website.{{ reports_aws_region }}.amazonaws.com/{{ _reports_aws_key_prefix }}index.html
+
 - name: Print bucket URL
   ansible.builtin.debug:
-    msg: "Bucket URL: http://{{ reports_aws_bucket_name }}.s3-website-{{ reports_aws_region }}.amazonaws.com"
+    msg: "Bucket URL: {{ reports_aws_report_url }}"
+
+- name: Save bucket URL to stat
+  ansible.builtin.set_stats:
+    data:
+      reports_aws_report_url: "{{ reports_aws_report_url }}"
+    per_host: false

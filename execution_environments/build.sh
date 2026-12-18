@@ -8,9 +8,21 @@ then
 
     if [[ "$ID" == "rhel" ]]
     then
-        echo "RHEL does not include the necessary QEMU RPMs for creating multi-arch EE images,"
-        echo "please run this script on a Fedora system with the qemu-user-static RPM installed"
-        exit 1
+        # RHEL does not ship qemu-user-static, but multi-arch builds work if
+        # QEMU binfmt_misc handlers have already been registered on the host
+        if ! ls /proc/sys/fs/binfmt_misc/qemu-* &>/dev/null
+        then
+            echo "QEMU binfmt_misc handlers are required for building multi-arch EE images,"
+            echo "but none are registered on this host. RHEL does not include the necessary"
+            echo "QEMU RPMs, but the handlers can be registered with the following command:"
+            echo ""
+            echo "    sudo podman run --privileged --rm tonistiigi/binfmt --install all"
+            echo ""
+            echo "Note that this is a host-wide change that persists until reboot."
+            echo "Alternatively, run this script on a Fedora system with the qemu-user-static"
+            echo "RPM installed, or on macOS."
+            exit 1
+        fi
     fi
 
     if [[ "$ID" == "fedora" ]]
