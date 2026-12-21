@@ -1250,7 +1250,7 @@ controller_workflows:
         failure_nodes:
           - Ticket - Deregister Failed
       - identifier: Delete Storage Node
-        unified_job_template: Cloud | AWS | Delete Stack VM
+        unified_job_template: Cloud | AWS | Delete VM
         extra_data:
           create_vm_vm_name: "{{ apd_storage_vm_name }}"
         success_nodes:
